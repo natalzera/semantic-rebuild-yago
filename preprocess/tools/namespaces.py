@@ -1,4 +1,12 @@
-def extract_namespaces(uri_to_namespaces, namespaces_to_uri, file_path, max_lines=60):
+from typing import Optional
+
+
+def extract_namespaces(
+    uri_to_namespaces: dict,
+    namespaces_to_uri: dict,
+    file_path: str,
+    max_lines: Optional[int]=60
+) -> None:
     with open(file_path, 'r', encoding='utf-8') as f:
         count = 0
         for line in f:

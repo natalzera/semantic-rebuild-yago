@@ -1,7 +1,10 @@
+import json
+from typing import List, Dict, Tuple, Optional
 from .tools import extract_namespaces, DescriptionGetter, KGBuilder
 from utils import KnowledgeGraph
 
-def _process_namespaces(input_files: List[str], output_folder: Optional[str] = None):
+
+def _process_namespaces(input_files: List[str], output_folder: Optional[str] = None) -> Tuple[Dict[str, str], Dict[str, str]]:
     uri_to_namespaces = {}
     namespaces_to_uri = {}
     for input_file in input_files:
@@ -53,7 +56,7 @@ class SamplesGenerator:
             self._save_graph(graph_name, generated_graph)
             self.builder.clean_kg()
 
-    def generate_graphs(self):
+    def generate_graphs(self) -> Dict[str, KnowledgeGraph]:
         self._get_subsamples_by_roots()
         self._get_subsamples_by_random_leaves()
         return self.generated_graphs
@@ -71,11 +74,13 @@ def execute(
     n_random_leaves_to_expand: List[int],
     output_folder: Optional[str] = None,
 ):
+    print("Mapeando namespaces...")
     uri_to_namespaces, namespaces_to_uri = _process_namespaces(
         input_files=[schema_file_path, taxonomy_file_path],
         output_folder=output_folder
     )
 
+    print("Gerando subamostras...")
     generator = SamplesGenerator(
         input_ttl_file=taxonomy_file_path,
         root_nodes=root_nodes_uri_to_expand,
@@ -84,6 +89,7 @@ def execute(
     )
     graphs = generator.generate_graphs()
 
+    print("Capturando labels e descrições dos nós...")
     getter = DescriptionGetter(user_agent="my-project/1.0 (me@example.com)")
     out_path = output_folder + "descriptions.json" if output_folder is not None else None
     nodes_description = getter.run(
@@ -91,4 +97,5 @@ def execute(
         out_path=out_path
     )
 
+    print("Pré-processamento finalizado!")
     return uri_to_namespaces, namespaces_to_uri, graphs, nodes_description
