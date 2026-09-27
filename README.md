@@ -1,0 +1,11 @@
+## TODO
+- [ ] Preencher os main de cada módulo com a lógica que fiz no colab para as ações definitivas de pré-processamento, aplicação do método e métricas
+- [ ] Organizar cada lógica das main dos módulos em funções (para permitir parâmetros e também chamar na main do programa)
+- [ ] Escrever a lógica do main principal integrando as chamadas dos métodos dos main de cada módulo em pipeline
+- [ ] Escrever os script shell e dockerfile para rodar o programa no Arandu
+- [ ] Fazer um teste simples pra ver se não escrevi nada de errado
+- [ ] Adaptar os processos para não salvarem arquivos, e sim utilizarem dados diretos (verificar se realmente não posso)
+  - Outra opção é tentar armazenar os dados em outro lugar (fora desse repo) e mandar direto pro arandu via shell (o que não pode ficar com dados armazenados é o pc da seção pelo que entendi, o arandu tudo bem - desde que apague no final)
+- [ ] Resolver os TODOS dos módulos (colocar eles aqui depois)
+- [ ] Organizar o output da execução (que será escrito num txt/json provavelmente) - mostrar todos dados de input, resultados intermediários (grafos) e resultados de métricas para eu plotar e comparar depois
+- [ ] Execução definitiva com dados reais
