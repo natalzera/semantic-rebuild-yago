@@ -1,6 +1,4 @@
-def extract_namespaces(file_path, max_lines=60):
-    uri_to_namespaces = {}
-    namespaces_to_uri = {}
+def extract_namespaces(uri_to_namespaces, namespaces_to_uri, file_path, max_lines=60):
     with open(file_path, 'r', encoding='utf-8') as f:
         count = 0
         for line in f:
@@ -13,5 +11,3 @@ def extract_namespaces(file_path, max_lines=60):
             if count > max_lines:
                 break
             count += 1
-    
-    return uri_to_namespaces, namespaces_to_uri
