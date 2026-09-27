@@ -4,8 +4,8 @@
 """OBS: acabei de perceber que temos um similarity_matrix para cada edge_label. No meu caso é só um, mas se atentar a isso depois quando eu tiver mais opções de predicados"""
 
 import torch
-from knowledge_graphs import KnowledgeGraph
 from sentence_transformers import SentenceTransformer
+from utils import KnowledgeGraph
 
 class NodeSimilarityMapper:
     def __init__(self, graph: KnowledgeGraph, model: SentenceTransformer):

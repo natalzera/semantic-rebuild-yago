@@ -1,7 +1,7 @@
 import numpy as np
 import networkx as nx
 from typing import Tuple, Dict
-from knowledge_graphs import KnowledgeGraph
+from utils import KnowledgeGraph
 
 class KnowledgeGraphMetrics:
     def _get_aligned_adjacency_matrices(self):

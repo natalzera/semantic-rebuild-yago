@@ -5,7 +5,7 @@
 """
 
 import torch
-from knowledge_graphs import KnowledgeGraph
+from utils import KnowledgeGraph
 
 class GraphReconstructor:
     # acho que não usarei essa máscara, pois a matriz não é simétrica
