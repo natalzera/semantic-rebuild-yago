@@ -11,11 +11,16 @@
 O esquema de pastas para salvar os dados do grafo está sendo:
 
 
-      proc_yago45/                          - pasta já existente
-          graph_name/                       - uma pasta por grafo estudado
-               graph_name.graphml           - do grafo original
-               graph_name.pkl               - do grafo original
-               rec_x_graph_name.graphml     - do grafo reconstruído no critério X
-               rec_x_graph_name.pkl         - do grafo reconstruído no critério x
-               sim_matrix.pt                - matriz de similaridade
+    proc_yago45/                                        - pasta de dados processados / intermediários
+        descriptions.json                               - mapper dos nós para label e descrição
+        uri_to_namespaces.json                          - mapper dos namespaces
+        namespaces_to_uri.json                          - mapper dos namespaces
+        graph_to_sim_matrix.json                        - mapper de todas matrizes de similaridade por grafo
+        graph_to_reconstructed.json                     - mapper de todas as reconstruções por matriz de similaridade e por grafo
+        <graph_name>/                                               - uma pasta por grafo subamostrado
+            <graph_name>.graphml                                    - do grafo original
+            <graph_name>.pkl                                        - do grafo original
+            sim_matrix_<model_name>_<graph_name>.pt                 - matriz de similaridade do grafo segundo o modelo definido
+            rec_graph_<model_name>_<graph_name>_<criteria>.graphml  - do grafo reconstruído sobre uma matriz de similaridade e um critério
+            rec_graph_<model_name>_<graph_name>_<criteria>.pkl      - do grafo reconstruído sobre uma matriz de similaridade e um critério
 """
