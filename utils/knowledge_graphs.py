@@ -4,6 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import networkx as nx
 
+
 class URIMapper:
     # punctuation that shouldn't get a space before/after it when decoded
     _NO_SPACE_BEFORE = set(')' + ',.;:!?')

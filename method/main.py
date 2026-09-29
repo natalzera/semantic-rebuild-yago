@@ -3,30 +3,7 @@ import torch
 from slugify import slugify
 from typing import List, Dict, Tuple, Optional
 from .tools import NodeSimilarityMapper, GraphReconstructor
-from utils import KnowledgeGraph
-
-
-def _get_input_graphs(input_graphs_or_folder: Dict[str, KnowledgeGraph] | str) -> Dict[str, KnowledgeGraph]:
-    if isinstance(input_graphs_or_folder, dict):
-        return input_graphs_or_folder
-    
-    elif isinstance(input_graphs_or_folder, str):
-        input_graphs = {}
-        graphs_folders_names = [
-            entry for entry in os.listdir(input_graphs_or_folder)
-            if os.path.isdir(os.path.join(input_graphs_or_folder, entry))
-        ]
-        for graph_name in graphs_folders_names:
-            graph = KnowledgeGraph()
-            graph.read_graph(f"{input_graphs_or_folder}{graph_name}/{graph_name}")
-            input_graphs[graph_name] = graph
-
-        return input_graphs
-
-    else:
-        raise TypeError(
-            f"Expected dict or str, got {type(input_graphs_or_folder).__name__}"
-        )
+from utils import KnowledgeGraph, get_graphs
 
 
 def _calculate_similarity_matrixes(
@@ -117,7 +94,7 @@ def execute(
     output_folder: Optional[str] = None
 ):
     print("Carregando grafos de origem...")
-    input_graphs = _get_input_graphs(input_graphs_or_folder)
+    input_graphs = get_graphs(input_graphs_or_folder)
 
     print("Gerando matrizes de similaridade...")
     similarity_matrixes, graph_to_sim_matrix_map = _calculate_similarity_matrixes(models_name, models_kwargs, input_graphs, output_folder)
