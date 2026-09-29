@@ -4,8 +4,8 @@
     - [x] Deixar todos os métodos com a possibilidade de receber o dado ou o caminho para ler
     - [ ] Escrever casos de teste unitários
 - [x] Escrever a lógica do main principal integrando as chamadas dos métodos dos main de cada módulo em pipeline
-- [ ] Escrever os script shell e dockerfile para rodar o programa no Arandu
+- [x] Escrever os script shell e dockerfile para rodar o programa no Arandu
 - [ ] Fazer um teste simples pra ver se não escrevi nada de errado
 - [ ] Resolver os TODOS dos módulos (colocar eles aqui depois)
-- [ ] Organizar o output da execução (que será escrito num txt/json provavelmente) - mostrar todos dados de input, resultados intermediários (grafos) e resultados de métricas para eu plotar e comparar depois
+- [x] Organizar o output da execução (que será escrito num txt/json provavelmente) - mostrar todos dados de input, resultados intermediários (grafos) e resultados de métricas para eu plotar e comparar depois
 - [ ] Execução definitiva com dados reais
