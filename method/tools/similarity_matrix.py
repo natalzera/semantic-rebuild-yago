@@ -19,9 +19,9 @@ class NodeSimilarityMapper:
     def _get_nodes_document_embedding(self):
         return self.model.encode_document(self.nodes_label)
 
-    def _get_nodes_query_embedding(self, query: str):
-        queried_nodes = [query + " " + label for label in self.nodes_label]
-        return self.model.encode_query(queried_nodes)
+    def _get_nodes_query_embedding(self, query: str, prompt: str = None):
+        queried_nodes = [f"{label} {query}" for label in self.nodes_label]
+        return self.model.encode_query(queried_nodes, prompt=prompt)
 
     # Método 1
     def get_simple_similarity_matrix(self) -> torch.Tensor:
@@ -30,10 +30,10 @@ class NodeSimilarityMapper:
         das labels dos nós. Futuramente pode ser considerado descrições e predicados
         '''
         label_embeddings = self._get_nodes_label_embedding()
-        self.model.similarity(label_embeddings, label_embeddings)
+        return self.model.similarity(label_embeddings, label_embeddings)
 
     # Método 2
-    def get_query_similarity_matrix(self) -> torch.Tensor:
+    def get_query_similarity_matrix(self, query: str = "is a subclass of", prompt: str = None) -> torch.Tensor:
         '''
         Gera a matriz de similaridade entre os nós considerando os embeddings de:
         - query: f"{predicado} {label do nó}"
@@ -43,7 +43,7 @@ class NodeSimilarityMapper:
         OBS: para grafos com predicados diversos (não só subclass of), acredito que teria que considerar
         todos os predicados possíveis de cada nó para gerar várias queries por nó (uma por possível aresta)
         '''
-        nodes_label_embedding = self._get_nodes_document_embedding()
-        nodes_query_embedding = self._get_nodes_query_embedding("subclass of")
+        docs = self._get_nodes_document_embedding()
+        queries = self._get_nodes_query_embedding(query, prompt)
         # matrix[i][j] significa "i subclass of j"
-        return self.model.similarity(nodes_query_embedding, nodes_label_embedding)
+        return self.model.similarity(queries, docs)

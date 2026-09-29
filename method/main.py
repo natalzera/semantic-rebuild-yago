@@ -1,41 +1,58 @@
+import gc
 import json
+from pathlib import Path
+from typing import List, Dict, Tuple, Optional
+
 import torch
 from slugify import slugify
-from typing import List, Dict, Tuple, Optional
+from sentence_transformers import SentenceTransformer
+
 from .tools import NodeSimilarityMapper, GraphReconstructor
 from utils import KnowledgeGraph, get_graphs
+
+
+def _graph_dir(output_folder: str, graph_name: str) -> Path:
+    d = Path(output_folder) / graph_name
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 def _calculate_similarity_matrixes(
     models_name: List[str],
     models_kwargs: List[dict],
     input_graphs: Dict[str, KnowledgeGraph],
-    output_folder: Optional[str] = None
+    output_folder: Optional[str] = None,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, List[str]]]:
-    models = [
-        SentenceTransformer(model_name, **model_kwargs)
-        for model_name, model_kwargs in zip(models_name, models_kwargs)
-    ]
+    if len(models_name) != len(models_kwargs):
+        raise ValueError("models_name and models_kwargs must have the same length")
 
-    similarity_matrixes = {}
-    graph_to_sim_matrix_map = {}
-    for graph_name, graph in input_graphs.items():
-        graph_to_sim_matrix_map[graph_name] = []
+    similarity_matrixes: Dict[str, torch.Tensor] = {}
+    graph_to_sim_matrix_map: Dict[str, List[str]] = {g: [] for g in input_graphs}
 
-        for model_name, model in zip(models_name, models):
+    for model_name, model_kwargs in zip(models_name, models_kwargs):
+        model = SentenceTransformer(model_name, **model_kwargs)
+
+        for graph_name, graph in input_graphs.items():
             print(f"Calculando matriz de similaridade com {model_name} para {graph_name}...")
             mapper = NodeSimilarityMapper(graph, model)
             sim_matrix = mapper.get_query_similarity_matrix()
             sim_matrix_name = f"sim_matrix_{slugify(model_name)}_{graph_name}"
-            similarity_matrixes[sim_matrix_name] = sim_matrix
 
+            similarity_matrixes[sim_matrix_name] = sim_matrix
             graph_to_sim_matrix_map[graph_name].append(sim_matrix_name)
 
             if output_folder is not None:
-                torch.save(sim_matrix, f"{output_folder}{graph_name}/{sim_matrix_name}.pt")
+                out_dir = _graph_dir(output_folder, graph_name)
+                torch.save(sim_matrix.cpu(), out_dir / f"{sim_matrix_name}.pt")
+
+        del model
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
 
     if output_folder is not None:
-        with open(f"{output_folder}/graph_to_sim_matrix.json", "w", encoding="utf-8") as f:
+        Path(output_folder).mkdir(parents=True, exist_ok=True)
+        with open(Path(output_folder) / "graph_to_sim_matrix.json", "w", encoding="utf-8") as f:
             json.dump(graph_to_sim_matrix_map, f, ensure_ascii=False, indent=2)
 
     return similarity_matrixes, graph_to_sim_matrix_map
@@ -43,68 +60,73 @@ def _calculate_similarity_matrixes(
 
 def _rebuild_graphs(
     input_graphs: Dict[str, KnowledgeGraph],
-    similarity_matrixes: Dict[str, torch.Tensor], 
-    graph_to_sim_matrix_map: Dict[str, List[str]], 
-    connection_criterias: List[str]
+    similarity_matrixes: Dict[str, torch.Tensor],
+    graph_to_sim_matrix_map: Dict[str, List[str]],
+    connection_criterias: List[str],
+    output_folder: Optional[str] = None,
 ) -> Tuple[Dict[str, KnowledgeGraph], Dict[str, Dict[str, List[str]]]]:
-    reconstructed_graphs = {}
-    graph_to_reconstructed_map = {}
+    reconstructed_graphs: Dict[str, KnowledgeGraph] = {}
+    graph_to_reconstructed_map: Dict[str, Dict[str, List[str]]] = {}
+
     for graph_name, graph in input_graphs.items():
         graph_to_reconstructed_map[graph_name] = {}
-        sim_matrix_names = graph_to_sim_matrix_map[graph_name]
 
-        for sim_matrix_name in sim_matrix_names:
-            graph_to_reconstructed_map[graph_name][sim_matrix_names] = []
+        for sim_matrix_name in graph_to_sim_matrix_map[graph_name]:
+            graph_to_reconstructed_map[graph_name][sim_matrix_name] = []
             sim_matrix = similarity_matrixes[sim_matrix_name]
 
             reconstructor = GraphReconstructor(graph, sim_matrix)
             for criteria in connection_criterias:
                 print(f"Reconstruindo grafo {graph_name} com a matriz {sim_matrix_name} e critério {criteria}...")
                 reconstructed_graph = reconstructor.build_graph(edge_mask_criteria=criteria)
-                reconstructed_graph_name = sim_matrix_name.replace("sim_matrix_", "rec_graph_") + criteria
-                reconstructed_graphs[reconstructed_graph_name] = reconstructed_graph
+                rec_name = f"{sim_matrix_name.replace('sim_matrix_', 'rec_graph_', 1)}_{criteria}"
 
-                graph_to_reconstructed_map[graph_name][sim_matrix_names].append(reconstructed_graph_name)
+                reconstructed_graphs[rec_name] = reconstructed_graph
+                graph_to_reconstructed_map[graph_name][sim_matrix_name].append(rec_name)
 
                 if output_folder is not None:
-                    reconstructed_graph.save_graph(f"{output_folder}{graph_name}/{reconstructed_graph_name}")
+                    out_dir = _graph_dir(output_folder, graph_name)
+                    reconstructed_graph.save_graph(str(out_dir / rec_name))
 
     if output_folder is not None:
-        with open(f"{output_folder}/graph_to_reconstructed.json", "w", encoding="utf-8") as f:
+        Path(output_folder).mkdir(parents=True, exist_ok=True)
+        with open(Path(output_folder) / "graph_to_reconstructed.json", "w", encoding="utf-8") as f:
             json.dump(graph_to_reconstructed_map, f, ensure_ascii=False, indent=2)
 
     return reconstructed_graphs, graph_to_reconstructed_map
 
 
-# input_graphs_or_folder: graphs da função anterior ou PROC_DATA_FOLDER se for ler
-# models_name: ["Qwen/Qwen3-Embedding-0.6B"]
-# models_kwargs: [{"tokenizer_kwargs": {"padding_side": "left"}, "devic": "cuda"}]
-# connection_criterias = [
-    #     "mean_std",
-    #     "bernoulli",
-    #     "volume",
-    #     "max_f1",
-    # ]
-# output_folder: PROC_DATA_FOLDER
 def execute(
     input_graphs_or_folder: Dict[str, KnowledgeGraph] | str,
     models_name: List[str],
     models_kwargs: List[dict],
     connection_criterias: List[str],
-    output_folder: Optional[str] = None
+    output_folder: Optional[str] = None,
 ):
+    """Builds similarity matrices and reconstructs graphs from them.
+
+    Example:
+        input_graphs_or_folder: graphs returned by preprocess.execute, or PROC_DATA_FOLDER to read from disk
+        models_name: ["Qwen/Qwen3-Embedding-0.6B"]
+        models_kwargs: [{"tokenizer_kwargs": {"padding_side": "left"}, "device": "cuda"}]
+        connection_criterias: ["mean_std", "bernoulli", "volume", "max_f1"]
+        output_folder: PROC_DATA_FOLDER
+    """
     print("Carregando grafos de origem...")
     input_graphs = get_graphs(input_graphs_or_folder)
 
     print("Gerando matrizes de similaridade...")
-    similarity_matrixes, graph_to_sim_matrix_map = _calculate_similarity_matrixes(models_name, models_kwargs, input_graphs, output_folder)
+    similarity_matrixes, graph_to_sim_matrix_map = _calculate_similarity_matrixes(
+        models_name, models_kwargs, input_graphs, output_folder
+    )
 
-    print(f"Reconstruindo grafos...")
+    print("Reconstruindo grafos...")
     reconstructed_graphs, graph_to_reconstructed_map = _rebuild_graphs(
         input_graphs,
         similarity_matrixes,
         graph_to_sim_matrix_map,
-        connection_criterias
+        connection_criterias,
+        output_folder,
     )
 
     return similarity_matrixes, graph_to_sim_matrix_map, reconstructed_graphs, graph_to_reconstructed_map

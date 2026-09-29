@@ -50,14 +50,14 @@ class KGBuilder:
         expansor = lambda node_uri: list(self.rdf_graph.objects(node_uri, RDFS.subClassOf))
         triplet_builder = lambda parent_str, child_str: (child_str, parent_str, self.predicate)
         self._expand_recursive(initial_node, expansor, triplet_builder, visited)
-        return self.kg
+        return self.kg.copy()
 
     def expand_to_leaf(self, initial_node: str) -> KnowledgeGraph:
         visited = set()
         expansor = lambda node_uri: list(self.rdf_graph.subjects(RDFS.subClassOf, node_uri))
         triplet_builder = lambda child_str, parent_str: (child_str, parent_str, self.predicate)
         self._expand_recursive(initial_node, expansor, triplet_builder, visited)
-        return self.kg
+        return self.kg.copy()
 
     def _get_leaf_nodes(self) -> list:
         """
@@ -83,4 +83,4 @@ class KGBuilder:
         for leaf in selected_leaves:
             self._expand_recursive(str(leaf), expansor, triplet_builder, visited)
 
-        return self.kg
+        return self.kg.copy()

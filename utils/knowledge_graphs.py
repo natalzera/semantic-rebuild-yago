@@ -50,6 +50,7 @@ class KnowledgeGraph:
     def __init__(self):
         self.__graph = nx.DiGraph()
         self.__triplets = []
+        self.__triplet_set = set()
 
     def save_graph(self, filename: str="graph"):
         nx.write_graphml(self.__graph, filename + ".graphml")
@@ -60,6 +61,7 @@ class KnowledgeGraph:
         self.__graph = nx.read_graphml(filename + ".graphml")
         with open(filename + ".pkl", "rb") as f:
             self.__triplets = pickle.load(f)
+        self.__triplet_set = set(self.__triplets)
 
     def get_nx_graph(self):
         return self.__graph
@@ -90,24 +92,23 @@ class KnowledgeGraph:
     def get_triplets_list(self):
         return self.__triplets
 
-    def __add_node(self, qid: str):
-        if qid not in self.__graph:
-            self.__graph.add_node(qid)
-
-    def __add_edge_as_triplet(self, triplet: tuple):
-        source_qid, target_qid, prop_label = triplet
-        self.__graph.add_edge(source_qid, target_qid, label=prop_label)
+    def add_node(self, qid: str):
+        self.__graph.add_node(qid)
 
     def add_triplet(self, new_triplet: tuple):
-        if new_triplet in self.__triplets:
+        if new_triplet in self.__triplet_set:
             return
 
         source_qid, target_qid, prop_label = new_triplet
-        self.__add_node(source_qid)
-        self.__add_node(target_qid)
-
+        self.__graph.add_edge(source_qid, target_qid, label=prop_label)  # adds nodes too
         self.__triplets.append(new_triplet)
-        self.__add_edge_as_triplet(new_triplet)
+        self.__triplet_set.add(new_triplet)
+
+    def add_triplets(self, triplets: list):
+        new = [t for t in dict.fromkeys(triplets) if t not in self.__triplets]
+        self.__graph.add_edges_from((s, t, {"label": l}) for s, t, l in new)
+        self.__triplets.extend(new)
+        self.__triplet_set.update(new)
 
     def get_distance(self, source_qid: str, target_qid: str) -> int:
         try:

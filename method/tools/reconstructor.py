@@ -1,7 +1,5 @@
 """## TODO
-- otimizar a reconstrução do grafo. Está demorando muito pro de 500 já (mais de 20 min e não conseguiu reconstruir nem com o método mean_std)
-    - acredito que o desfalque esteja no método build_graph mesmo, pois precisa iterar sobre cada tripla e construir uma a uma
-    - ver se consigo construir as triplas em batches;
+- testar se nova abordagem de construir as triplas em batches no build_graph funcionou
 """
 
 import torch
@@ -81,34 +79,20 @@ class GraphReconstructor:
         Varre os scores de similaridade para encontrar o threshold ótimo que
         maximiza o F1-Score em relação à topologia real do grafo de origem.
         """
-        A_orig = torch.as_tensor(self.orig_graph.get_adjacency_matrix(), device=self.similarity_matrix.device)
+        A = torch.as_tensor(self.orig_graph.get_adjacency_matrix(), device=self.similarity_matrix.device)
+        y_true = A[self.mask].float()
+        y_scores = self.similarity_matrix[self.mask]
 
-        y_true = A_orig[self.mask].flatten()
-        y_scores = self.similarity_matrix[self.mask].flatten()
+        order = torch.argsort(y_scores, descending=True)
+        tp = torch.cumsum(y_true[order], dim=0)
+        k = torch.arange(1, len(order) + 1, device=tp.device)
 
-        # Varre thresholds usando quantis da distribuição de scores para eficiência
-        quantiles = torch.linspace(0, 1, 100, device=y_scores.device)
-        threshold_candidates = torch.quantile(y_scores, quantiles)
+        prec = tp / k
+        rec = tp / y_true.sum().clamp(min=1)
+        f1 = 2 * prec * rec / (prec + rec).clamp(min=1e-12)
 
-        best_f1 = -1.0
-        best_threshold = 0.0
-
-        for t in threshold_candidates:
-            y_pred = (y_scores >= t).int()
-            tp = torch.sum((y_true == 1) & (y_pred == 1)).item()
-            fp = torch.sum((y_true == 0) & (y_pred == 1)).item()
-            fn = torch.sum((y_true == 1) & (y_pred == 0)).item()
-
-            prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-            rec = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-            f1 = 2 * (prec * rec) / (prec + rec) if (prec + rec) > 0 else 0.0
-
-            if f1 > best_f1:
-                best_f1 = f1
-                best_threshold = t.item()
-
-        # Aplica o melhor threshold encontrado
-        return (self.similarity_matrix >= best_threshold) & self.mask
+        threshold = y_scores[order][torch.argmax(f1)]
+        return (self.similarity_matrix >= threshold) & self.mask
 
     def _filter_edges(self, edge_mask_criteria: str = None):
         """
@@ -136,11 +120,16 @@ class GraphReconstructor:
 
         return edge_indices, edge_values
 
-    def build_graph(self, edge_mask_criteria: str = None) -> KnowledgeGraph:
-        result_graph = KnowledgeGraph()
+    def build_graph(self, edge_mask_criteria: str) -> KnowledgeGraph:
         edge_indices, _ = self._filter_edges(edge_mask_criteria)
         nodes = self.orig_graph.get_node_list()
-        for edge in edge_indices:
-            new_triplet = (nodes[edge[0]], nodes[edge[1]], self.orig_graph.get_edge_list()[0])
-            result_graph.add_triplet(new_triplet)
+        label = self.orig_graph.get_edge_list()[0]
+
+        result_graph = KnowledgeGraph()
+        for node in nodes:  # keep every node, in the original order
+            result_graph.add_node(node)
+
+        result_graph.add_triplets(
+            (nodes[i], nodes[j], label) for i, j in edge_indices.cpu().tolist()
+        )
         return result_graph
