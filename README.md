@@ -1,9 +1,9 @@
 ## TODO
 - [x] Preencher os main de cada módulo com a lógica que fiz no colab para as ações definitivas de pré-processamento, aplicação do método e métricas
 - [x] Organizar cada lógica das main dos módulos em funções (para permitir parâmetros e também chamar na main do programa)
-    - [ ] Deixar todos os métodos com a possibilidade de receber o dado ou o caminho para ler
+    - [x] Deixar todos os métodos com a possibilidade de receber o dado ou o caminho para ler
     - [ ] Escrever casos de teste unitários
-- [ ] Escrever a lógica do main principal integrando as chamadas dos métodos dos main de cada módulo em pipeline
+- [x] Escrever a lógica do main principal integrando as chamadas dos métodos dos main de cada módulo em pipeline
 - [ ] Escrever os script shell e dockerfile para rodar o programa no Arandu
 - [ ] Fazer um teste simples pra ver se não escrevi nada de errado
 - [ ] Resolver os TODOS dos módulos (colocar eles aqui depois)
