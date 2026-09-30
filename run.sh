@@ -17,19 +17,66 @@ WORK_DIR="/output/gabriel-nc/${PROJECT_NAME}_${SLURM_JOB_ID}"
 HF_CACHE="/output/gabriel-nc/hf_cache"      # persistent model cache (not deleted)
 IMAGE="semantic-rebuild:latest"
 
+# Folder names, relative to the project root. Used for the copy, the python
+# flags and the copy back, so they can never get out of sync.
+DATA_DIR="./data/yago45"        # folder with the .ttl files (set to your real name)
+PROC_DIR="./data/proc_data"     # intermediate data (graphs, matrices, maps)
+RESULTS_DIR="./data/results"    # metrics results
+
 echo "Running on"
 hostname
 date
 nvidia-smi || true
 
 # ---------------------------------------------------------------------------
+# Cleanup: always runs (success or failure).
+# Copies back whatever was produced. The work folder is deleted only if the
+# copy succeeded AND there is something to keep.
+# ---------------------------------------------------------------------------
+copy_back() {
+  mkdir -p "${SRC_DIR}/${PROC_DIR}" "${SRC_DIR}/${RESULTS_DIR}" &&
+  { [ ! -d "${WORK_DIR}/${PROC_DIR}" ]    || cp -a "${WORK_DIR}/${PROC_DIR}/."    "${SRC_DIR}/${PROC_DIR}/"; } &&
+  { [ ! -d "${WORK_DIR}/${RESULTS_DIR}" ] || cp -a "${WORK_DIR}/${RESULTS_DIR}/." "${SRC_DIR}/${RESULTS_DIR}/"; }
+}
+
+has_outputs() {
+  [ -n "$(find "${WORK_DIR}/${PROC_DIR}" "${WORK_DIR}/${RESULTS_DIR}" -type f -print -quit 2>/dev/null)" ]
+}
+
+finish() {
+  local status=$?
+  echo "Pipeline exit status: ${status}"
+  if [ -d "${WORK_DIR}" ]; then
+    if ! copy_back; then
+      echo "WARNING: copy back failed. Keeping ${WORK_DIR} for manual recovery." >&2
+      status=1
+    elif [ "${status}" -eq 0 ] && ! has_outputs; then
+      echo "WARNING: the run succeeded but ${PROC_DIR}/ and ${RESULTS_DIR}/ have no files." >&2
+      echo "Check where main.py wrote its outputs. Keeping ${WORK_DIR}." >&2
+      status=1
+    else
+      rm -rf "${WORK_DIR}"      # !!! frees the space on arandu
+      echo "Results copied back and work folder removed."
+    fi
+  fi
+  date
+  if [ "${status}" -eq 0 ]; then
+    echo "Job finished successfully."
+  else
+    echo "Job FAILED." >&2
+  fi
+  exit "${status}"
+}
+trap finish EXIT
+
+# ---------------------------------------------------------------------------
 # Copy the project to arandu (without old outputs and git history)
 # ---------------------------------------------------------------------------
 mkdir -p "${WORK_DIR}" "${HF_CACHE}"
 tar -C "${SRC_DIR}" \
-    --exclude=./proc_yago45 --exclude=./results --exclude=./.git \
+    --exclude="./${PROC_DIR}" --exclude="./${RESULTS_DIR}" --exclude=./.git \
     -cf - . | tar -C "${WORK_DIR}" -xf -
-mkdir -p "${WORK_DIR}/proc_yago45" "${WORK_DIR}/results"
+mkdir -p "${WORK_DIR}/${PROC_DIR}" "${WORK_DIR}/${RESULTS_DIR}"
 
 # ---------------------------------------------------------------------------
 # Build the image (cached after the first time on this node)
@@ -37,9 +84,7 @@ mkdir -p "${WORK_DIR}/proc_yago45" "${WORK_DIR}/results"
 docker build -t "${IMAGE}" "${WORK_DIR}"
 
 # ---------------------------------------------------------------------------
-# Run the pipeline
-#   - paths are relative to /workspace (the mounted project)
-#   - the data folder (yago45/) is expected inside the project folder
+# Run the pipeline (all paths relative to /workspace, the mounted project)
 # ---------------------------------------------------------------------------
 docker run --rm \
   --gpus "\"device=${CUDA_VISIBLE_DEVICES:-0}\"" \
@@ -53,43 +98,14 @@ docker run --rm \
   -w /workspace \
   "${IMAGE}" \
   python main.py \
+    --schema-file "./${DATA_DIR}/yago-schema.ttl" \
+    --taxonomy-file "./${DATA_DIR}/yago-taxonomy.ttl" \
+    --proc-folder "./${PROC_DIR}/" \
+    --results-folder "./${RESULTS_DIR}/" \
     --run-name "slurm_${SLURM_JOB_ID}" \
     --root-nodes http://yago-knowledge.org/resource/AstronomicalObject http://schema.org/Airport \
     --n-random-leaves 100 250 \
     --models Qwen/Qwen3-Embedding-0.6B \
     --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}}]' \
-    --criteria mean_std bernoulli volume max_f1 \
-    --user-agent "semantic-rebuild-yago/1.0 (your-email@example.com)"
-
-# ---------------------------------------------------------------------------
-# Cleanup: always runs (success or failure).
-# Copies back whatever was produced, and only deletes the work folder if the
-# copy succeeded, so a failed job never loses partial results.
-# ---------------------------------------------------------------------------
-copy_back() {
-  mkdir -p "${SRC_DIR}/proc_yago45" "${SRC_DIR}/results" &&
-  { [ ! -d "${WORK_DIR}/proc_yago45" ] || cp -a "${WORK_DIR}/proc_yago45/." "${SRC_DIR}/proc_yago45/"; } &&
-  { [ ! -d "${WORK_DIR}/results" ]     || cp -a "${WORK_DIR}/results/."     "${SRC_DIR}/results/"; }
-}
-
-finish() {
-  local status=$?
-  echo "Pipeline exit status: ${status}"
-  if [ -d "${WORK_DIR}" ]; then
-    if copy_back; then
-      rm -rf "${WORK_DIR}"      # !!! frees the space on arandu
-      echo "Results copied back and work folder removed."
-    else
-      echo "WARNING: copy back failed. Keeping ${WORK_DIR} for manual recovery." >&2
-      status=1
-    fi
-  fi
-  date
-  if [ "${status}" -eq 0 ]; then
-    echo "Job finished successfully."
-  else
-    echo "Job FAILED." >&2
-  fi
-  exit "${status}"
-}
-trap finish EXIT
+    --criteria mean_std bernoulli volume max_f1
+  
