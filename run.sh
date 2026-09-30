@@ -53,10 +53,6 @@ docker run --rm \
   -w /workspace \
   "${IMAGE}" \
   python main.py \
-    --schema-file yago45/yago-schema.ttl \
-    --taxonomy-file yago45/yago-taxonomy.ttl \
-    --proc-folder proc_yago45/ \
-    --results-folder results/ \
     --run-name "slurm_${SLURM_JOB_ID}" \
     --root-nodes http://yago-knowledge.org/resource/AstronomicalObject http://schema.org/Airport \
     --n-random-leaves 100 250 \
