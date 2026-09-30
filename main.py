@@ -16,8 +16,9 @@ O esquema de pastas dos dados do grafo está sendo:
         yago-taxonomy.ttl               - Taxonomia do dataset (Hierarquia de todas as classes)
 
     ### Dados intermediários ###
-    proc_yago45/
+    proc_data/
         descriptions.json                               - mapper dos nós para label e descrição
+        descriptions.....json                           - dados de cache calculados durante a construção do mapper
         uri_to_namespaces.json                          - mapper dos namespaces
         namespaces_to_uri.json                          - mapper dos namespaces
         graph_to_sim_matrix.json                        - mapper de todas matrizes de similaridade por grafo
@@ -72,11 +73,6 @@ from metrics.main import execute as run_metrics
 STAGES = ("preprocess", "method", "metrics")
 CRITERIA = ("mean_std", "bernoulli", "volume", "max_f1")
 
-DEFAULT_ROOT_NODES = [
-    "http://yago-knowledge.org/resource/AstronomicalObject",
-    "http://schema.org/Airport",
-]
-DEFAULT_N_RANDOM_LEAVES = [10, 25, 500, 1000]
 DEFAULT_MODELS = ["Qwen/Qwen3-Embedding-0.6B"]
 
 
@@ -102,9 +98,9 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                    help="name of the results file (default: metrics_<timestamp>)")
 
     g = p.add_argument_group("preprocess")
-    g.add_argument("--root-nodes", nargs="+", default=DEFAULT_ROOT_NODES,
+    g.add_argument("--root-nodes", nargs="+", required=True,
                    help="URIs of the root nodes to expand down to the leaves")
-    g.add_argument("--n-random-leaves", nargs="+", type=int, default=DEFAULT_N_RANDOM_LEAVES,
+    g.add_argument("--n-random-leaves", nargs="+", type=int, required=True,
                    help="sizes of the random-leaves subgraphs")
     g.add_argument("--user-agent", default="my-project/1.0 (me@example.com)",
                    help="user agent used to fetch the node descriptions")
