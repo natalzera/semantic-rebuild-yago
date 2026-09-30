@@ -359,6 +359,7 @@ class DescriptionGetter:
         labels_cache_path: Optional[str] = None,
         extracts_cache_path: Optional[str] = None,
         fetch_extract_fallback: bool = True,
+        overwrite: bool = False,
     ) -> Dict[str, Dict[str, Optional[str]]]:
         """Run the full pipeline: parse -> resolve QIDs -> fetch descriptions
         and labels -> (optionally) fall back to Wikipedia intro extracts for
@@ -372,6 +373,13 @@ class DescriptionGetter:
         and "<out_path>.extracts_cache.json" (when out_path is set), so
         re-running after a crash -- or after adding a new field -- picks up
         where it left off instead of re-fetching everything from scratch."""
+        if out_path and not overwrite and Path(out_path).exists():
+            print(f"Output file {out_path} already exists; "
+                  f"considering the run finished and skipping. "
+                  f"(pass overwrite=True to re-run)")
+            self.result = json.loads(Path(out_path).read_text(encoding="utf-8"))
+            return self.result
+
         if out_path:
             if titles_cache_path is None:
                 titles_cache_path = f"{out_path}.titles_cache.json"
