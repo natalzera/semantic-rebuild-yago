@@ -5,7 +5,11 @@
   - [ ] Escrever casos de teste unitários
 - [x] Escrever a lógica do main principal integrando as chamadas dos métodos dos main de cada módulo em pipeline
 - [x] Escrever os script shell e dockerfile para rodar o programa no Arandu
-- [ ] Fazer um teste simples pra ver se não escrevi nada de errado
+- [x] Fazer um teste simples pra ver se não escrevi nada de errado
 - [ ] Resolver os TODOS dos módulos
-- [x] Organizar o output da execução (que será escrito num txt/json provavelmente) - mostrar todos dados de input, resultados intermediários (grafos) e resultados de métricas para eu plotar e comparar depois
+  - [ ] testar se nova abordagem de construir as triplas em batches no build_graph funcionou no reconstructor
+  - [ ] na construção da matriz de similaridade, considerar a label e descrição do nó (do description.json ou o dado da var)
+    - pras labels faltantes, consigo usar o método do KG pra gerar a label dado o nome do nó
+    - pras descrições faltantes, acho que não tem muito o que fazer mesmo.
+- [x] Organizar o output da execução
 - [ ] Execução definitiva com dados reais

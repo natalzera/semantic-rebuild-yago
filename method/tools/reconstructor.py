@@ -1,7 +1,3 @@
-"""## TODO
-- testar se nova abordagem de construir as triplas em batches no build_graph funcionou
-"""
-
 import torch
 from utils import KnowledgeGraph
 

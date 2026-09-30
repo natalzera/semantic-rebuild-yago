@@ -1,6 +1,3 @@
-"""## TODO
-- na construção da matriz de similaridade, considerar a label e descrição do nó (salvos no arquivo json)
-"""
 """OBS: acabei de perceber que temos um similarity_matrix para cada edge_label. No meu caso é só um, mas se atentar a isso depois quando eu tiver mais opções de predicados"""
 
 import torch

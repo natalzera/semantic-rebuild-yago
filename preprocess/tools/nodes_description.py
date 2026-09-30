@@ -7,10 +7,6 @@
 | Label                                                     | 127,031 / 131,441 (96.6%)         |
 | Extract fallback (new)                                    | +2,234 nodes (327 new this run)   |
 | **Some form of description** (Wikidata desc *or* extract) | **115,470 / 131,441 (87.9%)**     |
-
-TODO:
-- pras labels faltantes, consigo usar o método do KG pra gerar a label dado o nome do nó
-- pras descrições, ver se consigo buscar do descriptions.json algumas, de resto não tem muito o que fazer mesmo.
 """
 
 from __future__ import annotations
