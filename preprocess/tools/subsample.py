@@ -16,6 +16,9 @@ import random
 from rdflib import Graph, URIRef, Namespace
 from rdflib.namespace import RDFS
 
+from utils import KnowledgeGraph
+
+
 class KGBuilder:
     def load_rdf_graph(self) -> Graph:
         g = Graph()
@@ -68,7 +71,7 @@ class KGBuilder:
         objects = set(self.rdf_graph.objects(None, RDFS.subClassOf))
         return list(subjects - objects)
 
-    def expand_n_random_leaves_to_root(self, n: int) -> KnowledgeGraph:
+    def expand_n_random_leaves_to_root(self, n: int) -> KnowledgeGraph | None:
         leaves = self._get_leaf_nodes()
         if not leaves:
             return None

@@ -1,4 +1,5 @@
 import re
+import copy
 import pickle
 import numpy as np
 import matplotlib.pyplot as plt
@@ -51,6 +52,9 @@ class KnowledgeGraph:
         self.__graph = nx.DiGraph()
         self.__triplets = []
         self.__triplet_set = set()
+
+    def copy(self) -> "KnowledgeGraph":
+        return copy.deepcopy(self)
 
     def save_graph(self, filename: str="graph"):
         nx.write_graphml(self.__graph, filename + ".graphml")

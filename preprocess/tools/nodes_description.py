@@ -15,7 +15,6 @@ TODO:
 
 from __future__ import annotations
 
-import sys
 import re
 import json
 import time
@@ -28,7 +27,7 @@ from rdflib import Graph, RDFS, URIRef
 try:
     from tqdm import tqdm
 except ImportError:  # tqdm is optional, only used for progress bars
-    def tqdm(x, **kwargs):
+    def tqdm(x):
         return x
 
 

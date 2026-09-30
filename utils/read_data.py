@@ -1,7 +1,9 @@
 import os
 import json
 import torch
-from typing import List, Dict, Tuple, Optional
+from typing import List, Dict
+
+from utils import KnowledgeGraph
 
 
 def _find_graph_names(root: str, graph_folder: str, prefix: str) -> List[str]:

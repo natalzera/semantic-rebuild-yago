@@ -16,9 +16,9 @@ class KnowledgeGraphMetrics:
         base_graph.add_nodes_from(n for n in all_nodes if n not in base_graph)
         rec_graph.add_nodes_from(n for n in all_nodes if n not in rec_graph)
 
-        A_base = nx.to_numpy_array(base_graph, nodelist=all_nodes, weight=None, dtype=int)
-        A_reconstr = nx.to_numpy_array(rec_graph, nodelist=all_nodes, weight=None, dtype=int)
-        return A_base, A_reconstr
+        a_base = nx.to_numpy_array(base_graph, nodelist=all_nodes, weight=None, dtype=int)
+        a_reconstr = nx.to_numpy_array(rec_graph, nodelist=all_nodes, weight=None, dtype=int)
+        return a_base, a_reconstr
 
 
     def _get_aligned_similarity_matrix(self, similarity_matrix: np.ndarray):
@@ -310,13 +310,14 @@ class KnowledgeGraphMetrics:
         Parâmetros:
         - k: número de autovalores a considerar nas métricas espectrais (None = todos)
         """
-        metrics: Dict[str, float] = {}
+        metrics: Dict[str, float] = {
+            "relative_frobenius_error_adj": self.relative_frobenius_error_adj(),
+            "relative_triangle_error": self.relative_triangle_error(),
+            "relative_average_path_length_error": self.relative_average_path_length_error(),
+            "relative_average_clustering_error": self.relative_average_clustering_error()
+        }
 
         # Métricas baseadas na matriz de adjacência reconstruída
-        metrics["relative_frobenius_error_adj"] = self.relative_frobenius_error_adj()
-        metrics["relative_triangle_error"] = self.relative_triangle_error()
-        metrics["relative_average_path_length_error"] = self.relative_average_path_length_error()
-        metrics["relative_average_clustering_error"] = self.relative_average_clustering_error()
 
         # edge_classification_metrics retorna um dict próprio -> "achatamos" com prefixo
         for key, value in self.edge_classification_metrics().items():
