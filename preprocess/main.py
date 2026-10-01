@@ -84,6 +84,7 @@ def execute(
     taxonomy_file_path: str,
     root_nodes_uri_to_expand: List[str],
     n_random_leaves_to_expand: List[int],
+    descriptions_path: str,
     output_folder: Optional[str] = None,
     user_agent: str = "my-project/1.0 (me@example.com)",
 ):
@@ -94,6 +95,7 @@ def execute(
         taxonomy_file_path: DATA_FOLDER + "yago-taxonomy.ttl"
         root_nodes_uri_to_expand: ['http://yago-knowledge.org/resource/AstronomicalObject']
         n_random_leaves_to_expand: [10, 25, 500, 1000]
+        descriptions_path: PROC_DATA_FOLDER + "descriptions.json"
         output_folder: PROC_DATA_FOLDER
     """
     print("Mapeando namespaces...")
@@ -113,10 +115,7 @@ def execute(
 
     print("Capturando labels e descrições dos nós...")
     getter = DescriptionGetter(user_agent=user_agent)
-    out_path = None
-    if output_folder is not None:
-        out_path = str(Path(output_folder) / "descriptions.json")
-    nodes_description = getter.run(ttl_path=taxonomy_file_path, out_path=out_path)
+    nodes_description = getter.run(ttl_path=taxonomy_file_path, out_path=descriptions_path)
 
     print("Pré-processamento finalizado!")
     return uri_to_namespaces, namespaces_to_uri, graphs, nodes_description

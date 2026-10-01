@@ -100,7 +100,7 @@ docker run --rm \
   python main.py \
     --schema-file "./${DATA_DIR}/yago-schema.ttl" \
     --taxonomy-file "./${DATA_DIR}/yago-taxonomy.ttl" \
-    --proc-folder "./${PROC_DIR}/" \
+    --descriptions-file "./${PROC_DIR}/descriptions.json" \
     --results-folder "./${RESULTS_DIR}/" \
     --run-name "slurm_${SLURM_JOB_ID}" \
     --root-nodes http://yago-knowledge.org/resource/AstronomicalObject http://schema.org/Airport \

@@ -92,7 +92,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     g = p.add_argument_group("paths")
     g.add_argument("--schema-file", default=DATA_FOLDER + "yago-schema.ttl")
     g.add_argument("--taxonomy-file", default=DATA_FOLDER + "yago-taxonomy.ttl")
-    g.add_argument("--proc-folder", default=PROC_DATA_FOLDER,
+    g.add_argument("--descriptions-file", default=PROC_DATA_FOLDER + "descriptions.json")
+    g.add_argument("--proc-folder", default=None,
                    help="where intermediate data (graphs, matrices, maps) is saved")
     g.add_argument("--results-folder", default=RESULTS_FOLDER,
                    help="where the metrics results are saved")
@@ -189,6 +190,7 @@ def main(argv: Optional[List[str]] = None):
             taxonomy_file_path=args.taxonomy_file,
             root_nodes_uri_to_expand=args.root_nodes,
             n_random_leaves_to_expand=args.n_random_leaves,
+            descriptions_path=args.descriptions_file,
             output_folder=proc_folder,
             user_agent=args.user_agent,
         )
