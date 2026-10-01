@@ -8,14 +8,14 @@ from utils import KnowledgeGraph, URIMapper
 class NodeSimilarityMapper:
     def _get_node_label(self, node: str) -> str:
         node_name = URIMapper.get_local_name_from_uri(node)
-        node_label = self.nodes_info[node_name]["label"]
+        node_label = self.nodes_info[node_name]["label"] if node_name in self.nodes_info else None
         if node_label is None:
             return URIMapper.uri_to_label(node)
         return node_label
 
     def _get_node_description(self, node: str) -> str:
         node_name = URIMapper.get_local_name_from_uri(node)
-        node_description = self.nodes_info[node_name]["description"]
+        node_description = self.nodes_info[node_name]["description"] if node_name in self.nodes_info else None
         if node_description is None:
             return self._get_node_label(node)
         return node_description
