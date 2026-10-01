@@ -179,13 +179,14 @@ def main(argv: Optional[List[str]] = None):
     # Each stage passes its result in memory when the previous stage ran,
     # or the processed folder (read from disk) when it was skipped.
     graphs = proc_folder
+    nodes_description = proc_folder + "descriptions.json"
     rec_graphs = proc_folder
     sim_matrixes = proc_folder
     graph_to_reconstructed = proc_folder + "graph_to_reconstructed.json"
 
     if "preprocess" in stages:
         print("\n=== [1/3] PREPROCESS ===")
-        _, _, graphs, _ = run_preprocess(
+        _, _, graphs, nodes_description = run_preprocess(
             schema_file_path=args.schema_file,
             taxonomy_file_path=args.taxonomy_file,
             root_nodes_uri_to_expand=args.root_nodes,
@@ -199,6 +200,7 @@ def main(argv: Optional[List[str]] = None):
         print("\n=== [2/3] METHOD ===")
         sim_matrixes, _, rec_graphs, graph_to_reconstructed = run_method(
             input_graphs_or_folder=graphs,
+            nodes_description_dict_or_path=nodes_description,
             models_name=args.models,
             models_kwargs=models_kwargs,
             connection_criterias=args.criteria,

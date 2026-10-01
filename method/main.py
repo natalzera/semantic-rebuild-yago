@@ -8,7 +8,7 @@ from slugify import slugify
 from sentence_transformers import SentenceTransformer
 
 from .tools import NodeSimilarityMapper, GraphReconstructor
-from utils import KnowledgeGraph, get_graphs
+from utils import KnowledgeGraph, get_graphs, get_json_data
 
 
 def _graph_dir(output_folder: str, graph_name: str) -> Path:
@@ -21,6 +21,7 @@ def _calculate_similarity_matrixes(
     models_name: List[str],
     models_kwargs: List[dict],
     input_graphs: Dict[str, KnowledgeGraph],
+    nodes_description: Dict[str, Dict[str, Optional[str]]],
     output_folder: Optional[str] = None,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, List[str]]]:
     if len(models_name) != len(models_kwargs):
@@ -34,7 +35,7 @@ def _calculate_similarity_matrixes(
 
         for graph_name, graph in input_graphs.items():
             print(f"Calculando matriz de similaridade com {model_name} para {graph_name}...")
-            mapper = NodeSimilarityMapper(graph, model)
+            mapper = NodeSimilarityMapper(graph, model, nodes_info=nodes_description)
             sim_matrix = mapper.get_query_similarity_matrix()
             sim_matrix_name = f"sim_matrix_{slugify(model_name)}_{graph_name}"
 
@@ -98,6 +99,7 @@ def _rebuild_graphs(
 
 def execute(
     input_graphs_or_folder: Dict[str, KnowledgeGraph] | str,
+    nodes_description_dict_or_path: Dict[str, Dict[str, Optional[str]]] | str,
     models_name: List[str],
     models_kwargs: List[dict],
     connection_criterias: List[str],
@@ -107,6 +109,7 @@ def execute(
 
     Example:
         input_graphs_or_folder: graphs returned by preprocess.execute, or PROC_DATA_FOLDER to read from disk
+        nodes_description_dict_or_path: dict from preprocess.execute, or path to the JSON
         models_name: ["Qwen/Qwen3-Embedding-0.6B"]
         models_kwargs: [{"tokenizer_kwargs": {"padding_side": "left"}, "device": "cuda"}]
         connection_criterias: ["mean_std", "bernoulli", "volume", "max_f1"]
@@ -115,18 +118,25 @@ def execute(
     print("Carregando grafos de origem...")
     input_graphs = get_graphs(input_graphs_or_folder)
 
+    print("Carregando labels e descrições dos nós...")
+    nodes_description = get_json_data(nodes_description_dict_or_path)
+
     print("Gerando matrizes de similaridade...")
     similarity_matrixes, graph_to_sim_matrix_map = _calculate_similarity_matrixes(
-        models_name, models_kwargs, input_graphs, output_folder
+        models_name=models_name,
+        models_kwargs=models_kwargs,
+        input_graphs=input_graphs,
+        nodes_description=nodes_description,
+        output_folder=output_folder,
     )
 
     print("Reconstruindo grafos...")
     reconstructed_graphs, graph_to_reconstructed_map = _rebuild_graphs(
-        input_graphs,
-        similarity_matrixes,
-        graph_to_sim_matrix_map,
-        connection_criterias,
-        output_folder,
+        input_graphs=input_graphs,
+        similarity_matrixes=similarity_matrixes,
+        graph_to_sim_matrix_map=graph_to_sim_matrix_map,
+        connection_criterias=connection_criterias,
+        output_folder=output_folder,
     )
 
     return similarity_matrixes, graph_to_sim_matrix_map, reconstructed_graphs, graph_to_reconstructed_map

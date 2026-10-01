@@ -104,7 +104,7 @@ docker run --rm \
     --results-folder "./${RESULTS_DIR}/" \
     --run-name "slurm_${SLURM_JOB_ID}" \
     --root-nodes http://yago-knowledge.org/resource/AstronomicalObject http://schema.org/Airport \
-    --n-random-leaves 100 250 \
+    --n-random-leaves 100 200 \
     --models Qwen/Qwen3-Embedding-0.6B \
     --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}}]' \
     --criteria mean_std bernoulli volume max_f1

@@ -19,8 +19,12 @@ class URIMapper:
         return f'{before}{ch}{after}'
 
     @staticmethod
+    def get_local_name_from_uri(uri: str) -> str:
+        return uri.rstrip('/').split('/')[-1]
+
+    @staticmethod
     def uri_to_label(uri: str) -> str:
-        local = uri.rstrip('/').split('/')[-1]
+        local = URIMapper.get_local_name_from_uri(uri)
 
         # decode YAGO's "_u<hex>_" escapes (e.g. _u0028_ -> "(", _u2013_ -> "–")
         # case-insensitive: handles both "_U0028_" and "_u0028_"

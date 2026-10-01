@@ -7,9 +7,8 @@
 - [x] Escrever os script shell e dockerfile para rodar o programa no Arandu
 - [x] Fazer um teste simples pra ver se não escrevi nada de errado
 - [ ] Resolver os TODOS dos módulos
-  - [ ] testar se nova abordagem de construir as triplas em batches no build_graph funcionou no reconstructor
-  - [ ] na construção da matriz de similaridade, considerar a label e descrição do nó (do description.json ou o dado da var)
-    - pras labels faltantes, consigo usar o método do KG pra gerar a label dado o nome do nó
-    - pras descrições faltantes, acho que não tem muito o que fazer mesmo.
+  - [x] testar se nova abordagem de construir as triplas em batches no build_graph funcionou no reconstructor
+  - [x] na construção da matriz de similaridade, considerar a label e descrição do nó (do description.json ou o dado da var)
+  - [ ] na construção da matriz de similaridade, explorar o método 1 simples também (possibilitar seu uso e considerar dados de descrição nele também)
 - [x] Organizar o output da execução
 - [ ] Execução definitiva com dados reais

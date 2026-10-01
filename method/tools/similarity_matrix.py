@@ -1,20 +1,36 @@
 """OBS: acabei de perceber que temos um similarity_matrix para cada edge_label. No meu caso é só um, mas se atentar a isso depois quando eu tiver mais opções de predicados"""
 
 import torch
+from typing import Dict, Optional
 from sentence_transformers import SentenceTransformer
-from utils import KnowledgeGraph
+from utils import KnowledgeGraph, URIMapper
 
 class NodeSimilarityMapper:
-    def __init__(self, graph: KnowledgeGraph, model: SentenceTransformer):
+    def _get_node_label(self, node: str) -> str:
+        node_name = URIMapper.get_local_name_from_uri(node)
+        node_label = self.nodes_info[node_name]["label"]
+        if node_label is None:
+            return URIMapper.uri_to_label(node)
+        return node_label
+
+    def _get_node_description(self, node: str) -> str:
+        node_name = URIMapper.get_local_name_from_uri(node)
+        node_description = self.nodes_info[node_name]["description"]
+        if node_description is None:
+            return self._get_node_label(node)
+        return node_description
+
+    def __init__(self, graph: KnowledgeGraph, model: SentenceTransformer, nodes_info: Dict[str, Dict[str, Optional[str]]]):
         self.model = model
-        self.graph = graph
-        self.nodes_label = graph.get_nodes_label()
+        self.nodes_info = nodes_info
+        self.nodes_label = [self._get_node_label(node_uri) for node_uri in graph.get_node_list()]
+        self.nodes_description = [self._get_node_description(node_uri) for node_uri in graph.get_node_list()]
 
     def _get_nodes_label_embedding(self):
         return self.model.encode(self.nodes_label)
 
     def _get_nodes_document_embedding(self):
-        return self.model.encode_document(self.nodes_label)
+        return self.model.encode_document(self.nodes_description)
 
     def _get_nodes_query_embedding(self, query: str, prompt: str = None):
         queried_nodes = [f"{label} {query}" for label in self.nodes_label]
@@ -33,9 +49,8 @@ class NodeSimilarityMapper:
     def get_query_similarity_matrix(self, query: str = "is a subclass of", prompt: str = None) -> torch.Tensor:
         '''
         Gera a matriz de similaridade entre os nós considerando os embeddings de:
-        - query: f"{predicado} {label do nó}"
-        - document: f"{label do nó}"
-        Futuramente ela pode considerar alguma descrição do nó na query e/ou document
+        - query: f"{label do nó} {query de parâmetro}"
+        - document: f"{descrição do nó}"
 
         OBS: para grafos com predicados diversos (não só subclass of), acredito que teria que considerar
         todos os predicados possíveis de cada nó para gerar várias queries por nó (uma por possível aresta)
