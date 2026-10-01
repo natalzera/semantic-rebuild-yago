@@ -57,6 +57,8 @@ Examples:
     # re-run only the metrics using data already saved on disk
     python main.py --stages metrics --run-name my_run
 """
+import os
+import sys
 import argparse
 import json
 from datetime import datetime
@@ -222,3 +224,6 @@ def main(argv: Optional[List[str]] = None):
 
 if __name__ == "__main__":
     main()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
