@@ -76,6 +76,7 @@ def execute(
                         f"Node lists differ between '{graph_name}' and '{rec_graph_name}'. "
                         "Rebuild the reconstructed graphs with all original nodes."
                     )
+                metrics_results[graph_name][sim_matrix_name][rec_graph_name] = {}
 
                 print(f"Calculando propriedades de {rec_graph_name}")
                 properties = KnowledgeGraphsProperties(knowledge_graph=rec_graph)
