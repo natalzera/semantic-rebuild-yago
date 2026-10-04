@@ -26,24 +26,29 @@ class NodeSimilarityMapper:
         self.nodes_label = [self._get_node_label(node_uri) for node_uri in graph.get_node_list()]
         self.nodes_description = [self._get_node_description(node_uri) for node_uri in graph.get_node_list()]
 
-    def _get_nodes_label_embedding(self):
-        return self.model.encode(self.nodes_label)
-
-    def _get_nodes_document_embedding(self):
-        return self.model.encode_document(self.nodes_description)
+    def _get_nodes_label_embedding(self, predicate: str = None):
+        predicated_nodes = [f"{predicate} {label}".strip() for label in self.nodes_label]
+        return self.model.encode(predicated_nodes)
 
     def _get_nodes_query_embedding(self, query: str, prompt: str = None):
         queried_nodes = [f"{label} {query}" for label in self.nodes_label]
         return self.model.encode_query(queried_nodes, prompt=prompt)
 
+    def _get_nodes_description_embeddings(self):
+        return self.model.encode(self.nodes_description)
+
+    def _get_nodes_document_embedding(self):
+        return self.model.encode_document(self.nodes_description)
+
     # Método 1
-    def get_simple_similarity_matrix(self) -> torch.Tensor:
+    def get_simple_similarity_matrix(self, predicate: str = "subclass of") -> torch.Tensor:
         '''
         Gera a matriz de similaridade entre os nós considerando embeddings simples
-        das labels dos nós. Futuramente pode ser considerado descrições e predicados
+        das labels dos nós
         '''
-        label_embeddings = self._get_nodes_label_embedding()
-        return self.model.similarity(label_embeddings, label_embeddings)
+        labels_embeddings = self._get_nodes_label_embedding(predicate)
+        description_embeddings = self._get_nodes_description_embeddings()
+        return self.model.similarity(labels_embeddings, description_embeddings)
 
     # Método 2
     def get_query_similarity_matrix(self, query: str = "is a subclass of", prompt: str = None) -> torch.Tensor:

@@ -17,6 +17,32 @@ def _graph_dir(output_folder: str, graph_name: str) -> Path:
     return d
 
 
+def _separe_model_kwargs(models_kwargs: dict):
+    NON_DEFAULT_FIELDS = [
+        "model_query_document_sim_method"
+    ]
+    default_kwargs = {k: v for k, v in models_kwargs.items() if k not in NON_DEFAULT_FIELDS}
+    non_default_kwargs = {k: v for k, v in models_kwargs.items() if k in NON_DEFAULT_FIELDS}
+    return default_kwargs, non_default_kwargs
+
+
+def _get_sim_matrix(
+    mapper: NodeSimilarityMapper,
+    model_query_document_sim_method: bool,
+    sim_matrix_name_sufix: str
+):
+    if model_query_document_sim_method:
+        return (
+            f"sim_matrix_query_{sim_matrix_name_sufix}",
+            mapper.get_query_similarity_matrix()
+        )
+
+    return (
+        f"sim_matrix_simple_{sim_matrix_name_sufix}",
+        mapper.get_simple_similarity_matrix()
+    )
+
+
 def _calculate_similarity_matrixes(
     models_name: List[str],
     models_kwargs: List[dict],
@@ -31,14 +57,17 @@ def _calculate_similarity_matrixes(
     graph_to_sim_matrix_map: Dict[str, List[str]] = {g: [] for g in input_graphs}
 
     for model_name, model_kwargs in zip(models_name, models_kwargs):
-        model = SentenceTransformer(model_name, **model_kwargs)
+        default_kwargs, non_default_kwargs = _separe_model_kwargs(model_kwargs)
+        model = SentenceTransformer(model_name, **default_kwargs)
 
         for graph_name, graph in input_graphs.items():
             print(f"Calculando matriz de similaridade com {model_name} para {graph_name}...")
             mapper = NodeSimilarityMapper(graph, model, nodes_info=nodes_description)
-            sim_matrix = mapper.get_query_similarity_matrix()
-            sim_matrix_name = f"sim_matrix_{slugify(model_name)}_{graph_name}"
-
+            sim_matrix_name, sim_matrix = _get_sim_matrix(
+                mapper=mapper,
+                model_query_document_sim_method=non_default_kwargs["model_query_document_sim_method"],
+                sim_matrix_name_sufix=f"{slugify(model_name)}_{graph_name}"
+            )
             similarity_matrixes[sim_matrix_name] = sim_matrix
             graph_to_sim_matrix_map[graph_name].append(sim_matrix_name)
 

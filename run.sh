@@ -106,6 +106,6 @@ docker run --rm \
     --root-nodes http://yago-knowledge.org/resource/AstronomicalObject http://schema.org/Airport \
     --n-random-leaves 100 200 \
     --models Qwen/Qwen3-Embedding-0.6B \
-    --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}}]' \
+    --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": True}]' \
     --criteria mean_std bernoulli volume max_f1
   

@@ -9,6 +9,10 @@
 - [ ] Resolver os TODOS dos módulos
   - [x] testar se nova abordagem de construir as triplas em batches no build_graph funcionou no reconstructor
   - [x] na construção da matriz de similaridade, considerar a label e descrição do nó (do description.json ou o dado da var)
-  - [ ] na construção da matriz de similaridade, explorar o método 1 simples também (possibilitar seu uso e considerar dados de descrição nele também)
+  - [x] na construção da matriz de similaridade, explorar o método 1 simples também (possibilitar seu uso e considerar dados de descrição nele também)
 - [x] Organizar o output da execução
+  - [ ] Coletar infos básicas dos nós de input e reconstruídos (arestas, grau, etc) para mandar no output também
 - [ ] Execução definitiva com dados reais
+  - [ ] Testar o tempo de execução para subamostras de 5 mil nós
+  - [ ] Escolher modelos e args para a execução dos métodos
+- [ ] Ver se consigo aplicar o JEV como modelo no projeto
