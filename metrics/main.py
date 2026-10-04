@@ -4,7 +4,7 @@ from typing import List, Dict
 
 import torch
 
-from .tools import KnowledgeGraphMetrics
+from .tools import KnowledgeGraphMetrics, KnowledgeGraphsProperties
 from utils import KnowledgeGraph, get_graphs, get_json_data, get_tensors
 
 
@@ -59,6 +59,10 @@ def execute(
         base_graph = _require(input_graphs, graph_name, "Base graph")
         metrics_results[graph_name] = {}
 
+        print(f"Calculando propriedades de {graph_name}")
+        properties = KnowledgeGraphsProperties(knowledge_graph=base_graph)
+        metrics_results[graph_name]["properties"] = properties.get_all_properties()
+
         for sim_matrix_name, rec_graph_list in graph_dict.items():
             sim_matrix = _require(sim_matrixes, sim_matrix_name, "Similarity matrix")
             metrics_results[graph_name][sim_matrix_name] = {}
@@ -73,6 +77,10 @@ def execute(
                         "Rebuild the reconstructed graphs with all original nodes."
                     )
 
+                print(f"Calculando propriedades de {rec_graph_name}")
+                properties = KnowledgeGraphsProperties(knowledge_graph=rec_graph)
+                metrics_results[graph_name][sim_matrix_name][rec_graph_name]["properties"] = properties.get_all_properties()
+
                 print(
                     f"Calculando métricas para:\n\tGrafo: {graph_name}\n"
                     f"\tSim. Matriz: {sim_matrix_name}\n\tGrafo Rec.: {rec_graph_name}\n..."
@@ -82,7 +90,7 @@ def execute(
                     reconstructed_graph=rec_graph,
                     similarity_matrix=sim_matrix,
                 )
-                metrics_results[graph_name][sim_matrix_name][rec_graph_name] = metrics.get_all_metrics()
+                metrics_results[graph_name][sim_matrix_name][rec_graph_name]["metrics"] = metrics.get_all_metrics()
 
     out_file = Path(f"{output_path}.json")
     out_file.parent.mkdir(parents=True, exist_ok=True)
