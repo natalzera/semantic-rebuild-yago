@@ -103,9 +103,9 @@ docker run --rm \
     --descriptions-file "./${PROC_DIR}/descriptions.json" \
     --results-folder "./${RESULTS_DIR}/" \
     --run-name "slurm_${SLURM_JOB_ID}" \
-    --root-nodes http://yago-knowledge.org/resource/AstronomicalObject http://schema.org/Airport \
-    --n-random-leaves 100 200 \
-    --models Qwen/Qwen3-Embedding-0.6B \
-    --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": true}]' \
+    --root-nodes http://yago-knowledge.org/resource/AstronomicalObject \
+    --n-random-leaves 100 \
+    --models Qwen/Qwen3-Embedding-8B intfloat/multilingual-e5-large-instruct sentence-transformers/paraphrase-multilingual-mpnet-base-v2 \
+    --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": true}, {"device": "cuda", "model_query_document_sim_method": true}, {"device": "cuda", "model_query_document_sim_method": false}]' \
     --criteria mean_std bernoulli volume max_f1
   
