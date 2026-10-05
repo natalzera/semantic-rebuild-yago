@@ -15,6 +15,6 @@
 - [ ] Execução definitiva com dados reais
   - [x] Testar o tempo de execução para subamostras de 5 mil nós
   - [x] Escolher modelos e args para a execução dos métodos
-  - [ ] Escolher ramos para base do método (uns 10 no total, 5 de cada método de subamostragem)
+  - [x] Escolher ramos para base do método (uns 10 no total, 5 de cada método de subamostragem)
   - [ ] Obter os dados finais
 - [ ] Ver se consigo aplicar o JEV como modelo no projeto
