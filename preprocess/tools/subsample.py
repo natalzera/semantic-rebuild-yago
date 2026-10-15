@@ -13,6 +13,7 @@ Abordagens implementadas:
 """
 
 import random
+from collections import defaultdict
 from typing import Callable, Iterable
 from rdflib import Graph, URIRef, Namespace
 from rdflib.namespace import RDFS
