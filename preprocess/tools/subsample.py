@@ -13,6 +13,7 @@ Abordagens implementadas:
 """
 
 import random
+from typing import Callable, Iterable
 from rdflib import Graph, URIRef, Namespace
 from rdflib.namespace import RDFS
 
@@ -20,47 +21,18 @@ from utils import KnowledgeGraph
 
 
 class KGBuilder:
-    def load_rdf_graph(self) -> Graph:
+    def load_rdf_graph(self, ttl_path) -> Graph:
         g = Graph()
-        g.parse(self.ttl_path, format="turtle")
+        g.parse(ttl_path, format="turtle")
         return g
 
     def __init__(self, ttl_path: str):
-        self.ttl_path = ttl_path
         self.kg = KnowledgeGraph()
-        self.rdf_graph = self.load_rdf_graph()
+        self.rdf_graph = self.load_rdf_graph(ttl_path)
         self.predicate = str(list(self.rdf_graph.predicates())[0]) # Estou considerando que o grafo possui apenas um tipo de predicado
 
     def clean_kg(self):
         self.kg = KnowledgeGraph()
-
-    def _expand_recursive(self, initial_node, expansor_method, triplet_builder, visited):
-        if initial_node in visited:
-            return
-        visited.add(initial_node)
-
-        node_uri = URIRef(initial_node)
-        next_nodes = expansor_method(node_uri)
-
-        for node in next_nodes:
-            node_str = str(node)
-            self.kg.add_triplet(triplet_builder(node_str, initial_node))
-
-            self._expand_recursive(node_str, expansor_method, triplet_builder, visited)
-
-    def expand_to_root(self, initial_node: str) -> KnowledgeGraph:
-        visited = set()
-        expansor = lambda node_uri: list(self.rdf_graph.objects(node_uri, RDFS.subClassOf))
-        triplet_builder = lambda parent_str, child_str: (child_str, parent_str, self.predicate)
-        self._expand_recursive(initial_node, expansor, triplet_builder, visited)
-        return self.kg.copy()
-
-    def expand_to_leaf(self, initial_node: str) -> KnowledgeGraph:
-        visited = set()
-        expansor = lambda node_uri: list(self.rdf_graph.subjects(RDFS.subClassOf, node_uri))
-        triplet_builder = lambda child_str, parent_str: (child_str, parent_str, self.predicate)
-        self._expand_recursive(initial_node, expansor, triplet_builder, visited)
-        return self.kg.copy()
 
     def _get_leaf_nodes(self) -> list:
         """
@@ -71,7 +43,164 @@ class KGBuilder:
         objects = set(self.rdf_graph.objects(None, RDFS.subClassOf))
         return list(subjects - objects)
 
-    def expand_n_random_leaves_to_root(self, n: int) -> KnowledgeGraph | None:
+    def _get_ancestor(self, node: str, n_levels: int) -> str:
+        """
+        Sobe n_levels na hierarquia a partir de node.
+        """
+        current = URIRef(node)
+
+        for _ in range(n_levels):
+            parents = list(
+                self.rdf_graph.objects(current, RDFS.subClassOf)
+            )
+
+            if not parents:
+                break
+
+            if len(parents) > 1:
+                raise ValueError(
+                    f"O nó {current} possui múltiplos pais. "
+                    "A implementação atual assume uma hierarquia "
+                    "com um único pai por nó."
+                )
+
+            current = parents[0]
+
+        return str(current)
+
+    def _collect_triplets(
+        self,
+        initial_nodes: Iterable[str],
+        neighbors: Callable[[str], list[tuple[str, str]]],
+        follow: int,
+    ) -> set[tuple]:
+        """
+        DFS genérico sobre a hierarquia.
+
+        neighbors(node) -> lista de arestas (child, parent) incidentes em node.
+        follow: índice do elemento da aresta que será visitado em seguida
+                (0 = child, descendo; 1 = parent, subindo).
+
+        Retorna um set de triplas (child, parent, predicate).
+        """
+        triplets = set()
+        visited = set()
+        stack = list(initial_nodes)
+
+        while stack:
+            node = stack.pop()
+            if node in visited:
+                continue
+            visited.add(node)
+
+            for edge in neighbors(node):
+                triplets.add((*edge, self.predicate))
+                stack.append(edge[follow])
+
+        return triplets
+
+    def _parent_edges(self, child: str) -> list[tuple[str, str]]:
+        parents = list(
+            self.rdf_graph.objects(URIRef(child), RDFS.subClassOf)
+        )
+        if len(parents) > 1:
+            raise ValueError(
+                f"O nó {child} possui múltiplos pais. "
+                "A implementação atual assume uma hierarquia "
+                "com um único pai por nó."
+            )
+        return [(child, str(p)) for p in parents]
+
+    def _child_edges(self, parent: str) -> list[tuple[str, str]]:
+        return [
+            (str(c), parent)
+            for c in self.rdf_graph.subjects(RDFS.subClassOf, URIRef(parent))
+        ]
+
+    def _collect_ancestors_to_root(self, initial_nodes: set[str]) -> set[tuple]:
+        return self._collect_triplets(initial_nodes, self._parent_edges, follow=1)
+
+    def _collect_descendant_triplets(self, initial_node: str) -> set[tuple]:
+        return self._collect_triplets([initial_node], self._child_edges, follow=0)
+
+    def _trim_leaf_padding(
+        self,
+        triplets: set[tuple],
+        leaf_padding: int,
+    ) -> set[tuple]:
+        """
+        Remove os últimos `leaf_padding` níveis de cada ramo.
+        A operação é feita de baixo para cima, sem precisar
+        recalcular a profundidade dos nós.
+        """
+        if leaf_padding <= 0 or not triplets:
+            return triplets
+
+        # Quantos filhos cada nó possui.
+        children_count = defaultdict(int)
+
+        # Pais de cada nó.
+        parents_by_child = defaultdict(list)
+
+        for child, parent, predicate in triplets:
+            children_count[parent] += 1
+            parents_by_child[child].append(
+                (parent, predicate)
+            )
+
+        # Todos os nós presentes no subgrafo.
+        nodes = set()
+        for child, parent, _ in triplets:
+            nodes.add(child)
+            nodes.add(parent)
+
+        # Folhas atuais: nós que não possuem filhos.
+        leaves = {
+            node
+            for node in nodes
+            if children_count[node] == 0
+        }
+
+        removed_triplets = set()
+        for _ in range(leaf_padding):
+            if not leaves:
+                break
+
+            next_leaves = set()
+
+            for leaf in leaves:
+                # Remove a ligação da folha para seu pai.
+                for parent, predicate in parents_by_child.get(
+                    leaf, []
+                ):
+                    triplet = (leaf, parent, predicate)
+                    if triplet in removed_triplets:
+                        continue
+
+                    removed_triplets.add(triplet)
+                    children_count[parent] -= 1
+
+                    # O pai acabou de se tornar uma folha.
+                    if children_count[parent] == 0:
+                        next_leaves.add(parent)
+
+            leaves = next_leaves
+
+        return triplets - removed_triplets
+
+    # ---------------------------------------------------------
+    # Métodos principais
+    # ---------------------------------------------------------
+
+    def expand_n_random_leaves_to_root(
+        self,
+        n: int,
+        leaf_padding: int = 0,
+    ) -> KnowledgeGraph | None:
+        """
+        Seleciona n folhas aleatórias, sobe `leaf_padding`
+        níveis em cada uma e expande esses ancestrais até a raiz.
+        """
         leaves = self._get_leaf_nodes()
         if not leaves:
             return None
@@ -79,11 +208,52 @@ class KGBuilder:
         n = min(n, len(leaves))
         selected_leaves = random.sample(leaves, n)
 
-        visited = set()
-        expansor = lambda node_uri: list(self.rdf_graph.objects(node_uri, RDFS.subClassOf))
-        triplet_builder = lambda parent_str, child_str: (child_str, parent_str, self.predicate)
+        # Encontra os ancestrais que funcionarão como
+        # folhas efetivas.
+        effective_leaves = {
+            self._get_ancestor(str(leaf), leaf_padding)
+            for leaf in selected_leaves
+        }
 
-        for leaf in selected_leaves:
-            self._expand_recursive(str(leaf), expansor, triplet_builder, visited)
+        # Expande todos simultaneamente e só depois
+        # cria o KnowledgeGraph.
+        triplets = self._collect_ancestors_to_root(
+            effective_leaves
+        )
 
-        return self.kg.copy()
+        # Garante que os nós iniciais sejam preservados
+        # mesmo caso algum deles já seja a raiz.
+        result = KnowledgeGraph()
+        for node in effective_leaves:
+            result.add_node(node)
+        result.add_triplets(list(triplets))
+
+        return result
+
+    def expand_to_leaf(
+        self,
+        initial_node: str,
+        leaf_padding: int = 0,
+    ) -> KnowledgeGraph:
+        """
+        Expande completamente os descendentes de initial_node
+        e remove os últimos `leaf_padding` níveis.
+        A expansão completa é feita primeiro e o pruning
+        acontece posteriormente, de baixo para cima.
+        """
+        triplets = self._collect_descendant_triplets(
+            initial_node
+        )
+
+        triplets = self._trim_leaf_padding(
+            triplets,
+            leaf_padding
+        )
+
+        result = KnowledgeGraph()
+
+        # O nó inicial deve sempre permanecer no resultado,
+        # mesmo se todo o restante tiver sido removido.
+        result.add_node(initial_node)
+        result.add_triplets(list(triplets))
+        return result

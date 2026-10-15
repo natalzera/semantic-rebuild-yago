@@ -105,6 +105,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                    help="URIs of the root nodes to expand down to the leaves")
     g.add_argument("--n-random-leaves", nargs="+", type=int, required=True,
                    help="sizes of the random-leaves subgraphs")
+    g.add_argument("--leaf-padding", type=int, default=0)
     g.add_argument("--user-agent", default="my-project/1.0 (me@example.com)",
                    help="user agent used to fetch the node descriptions")
 
@@ -191,6 +192,7 @@ def main(argv: Optional[List[str]] = None):
             taxonomy_file_path=args.taxonomy_file,
             root_nodes_uri_to_expand=args.root_nodes,
             n_random_leaves_to_expand=args.n_random_leaves,
+            leaf_padding=args.leaf_padding,
             descriptions_path=args.descriptions_file,
             output_folder=proc_folder,
             user_agent=args.user_agent,

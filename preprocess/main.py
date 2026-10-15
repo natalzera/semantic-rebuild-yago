@@ -34,6 +34,7 @@ class SamplesGenerator:
         input_ttl_file: str,
         root_nodes: List[str],
         n_random_leaves: List[int],
+        leaf_padding: int = 0,
         output_folder: Optional[str] = None,
     ):
         self.builder = KGBuilder(input_ttl_file)
@@ -41,6 +42,7 @@ class SamplesGenerator:
 
         self.root_nodes = root_nodes
         self.n_random_leaves = n_random_leaves
+        self.leaf_padding = leaf_padding
         self.output_folder = Path(output_folder) if output_folder else None
         self.generated_graphs: Dict[str, KnowledgeGraph] = {}
 
@@ -65,13 +67,13 @@ class SamplesGenerator:
             print(f"Expandindo {root_node}")
             last = root_node.rstrip("/").replace("#", "/").split("/")[-1]
             graph_name = self._unique_name(f"{last}_expanded")
-            self._register(graph_name, self.builder.expand_to_leaf(root_node))
+            self._register(graph_name, self.builder.expand_to_leaf(root_node, self.leaf_padding))
 
     def _get_subsamples_by_random_leaves(self):
         for n in self.n_random_leaves:
             print(f"Gerando grafo de {n} folhas aleatórias")
             graph_name = self._unique_name(f"{n}_random_leaves")
-            self._register(graph_name, self.builder.expand_n_random_leaves_to_root(n))
+            self._register(graph_name, self.builder.expand_n_random_leaves_to_root(n, self.leaf_padding))
 
     def generate_graphs(self) -> Dict[str, KnowledgeGraph]:
         self._get_subsamples_by_roots()
@@ -84,6 +86,7 @@ def execute(
     taxonomy_file_path: str,
     root_nodes_uri_to_expand: List[str],
     n_random_leaves_to_expand: List[int],
+    leaf_padding: int,
     descriptions_path: str,
     output_folder: Optional[str] = None,
     user_agent: str = "my-project/1.0 (me@example.com)",
@@ -109,6 +112,7 @@ def execute(
         input_ttl_file=taxonomy_file_path,
         root_nodes=root_nodes_uri_to_expand,
         n_random_leaves=n_random_leaves_to_expand,
+        leaf_padding=leaf_padding,
         output_folder=output_folder,
     )
     graphs = generator.generate_graphs()
