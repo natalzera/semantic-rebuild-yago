@@ -44,30 +44,37 @@ class KGBuilder:
         objects = set(self.rdf_graph.objects(None, RDFS.subClassOf))
         return list(subjects - objects)
 
-    def _get_ancestor(self, node: str, n_levels: int) -> str:
+    def _get_ancestors(self, node: str, n_levels: int) -> set[str]:
         """
-        Sobe n_levels na hierarquia a partir de node.
+        Sobe n_levels na hierarquia a partir de node, suportando
+        múltiplos pais por nó (DAG).
+
+        Retorna o conjunto de nós alcançados após n_levels passos.
+        Se um ramo chegar à raiz antes de completar n_levels,
+        a própria raiz é mantida no conjunto (mesmo comportamento
+        de parar na raiz da versão com pai único).
         """
-        current = URIRef(node)
+        frontier = {URIRef(node)}
 
         for _ in range(n_levels):
-            parents = list(
-                self.rdf_graph.objects(current, RDFS.subClassOf)
-            )
+            next_frontier = set()
 
-            if not parents:
-                break
-
-            if len(parents) > 1:
-                raise ValueError(
-                    f"O nó {current} possui múltiplos pais. "
-                    "A implementação atual assume uma hierarquia "
-                    "com um único pai por nó."
+            for current in frontier:
+                parents = set(
+                    self.rdf_graph.objects(current, RDFS.subClassOf)
                 )
+                if parents:
+                    next_frontier.update(parents)
+                else:
+                    # Já é raiz neste ramo: mantém o nó.
+                    next_frontier.add(current)
 
-            current = parents[0]
+            if next_frontier == frontier:
+                break  # Todos os ramos já estão na raiz.
 
-        return str(current)
+            frontier = next_frontier
+
+        return {str(n) for n in frontier}
 
     def _collect_triplets(
         self,
@@ -101,16 +108,10 @@ class KGBuilder:
         return triplets
 
     def _parent_edges(self, child: str) -> list[tuple[str, str]]:
-        parents = list(
-            self.rdf_graph.objects(URIRef(child), RDFS.subClassOf)
-        )
-        if len(parents) > 1:
-            raise ValueError(
-                f"O nó {child} possui múltiplos pais. "
-                "A implementação atual assume uma hierarquia "
-                "com um único pai por nó."
-            )
-        return [(child, str(p)) for p in parents]
+        return [
+            (child, str(p))
+            for p in self.rdf_graph.objects(URIRef(child), RDFS.subClassOf)
+        ]
 
     def _child_edges(self, parent: str) -> list[tuple[str, str]]:
         return [
@@ -211,10 +212,11 @@ class KGBuilder:
 
         # Encontra os ancestrais que funcionarão como
         # folhas efetivas.
-        effective_leaves = {
-            self._get_ancestor(str(leaf), leaf_padding)
-            for leaf in selected_leaves
-        }
+        effective_leaves = set()
+        for leaf in selected_leaves:
+            effective_leaves.update(
+                self._get_ancestors(str(leaf), leaf_padding)
+            )
 
         # Expande todos simultaneamente e só depois
         # cria o KnowledgeGraph.
