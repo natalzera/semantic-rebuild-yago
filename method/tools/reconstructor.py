@@ -1,5 +1,6 @@
 import torch
 from utils import KnowledgeGraph
+from logger import MethodValidator
 
 class GraphReconstructor:
     # acho que não usarei essa máscara, pois a matriz não é simétrica
@@ -11,10 +12,24 @@ class GraphReconstructor:
         n = self.similarity_matrix.shape[0]
         return ~torch.eye(n, dtype=torch.bool, device=self.similarity_matrix.device)
 
-    def __init__(self, orig_graph: KnowledgeGraph, similarity_matrix: torch.Tensor):
+    def __init__(
+        self,
+        orig_graph: KnowledgeGraph,
+        similarity_matrix: torch.Tensor,
+        log_path: str | None = None,
+    ):
         self.orig_graph = orig_graph
         self.similarity_matrix = similarity_matrix
         self.mask = self._get_off_diagonal_mask()
+
+        self.validator = None
+        if log_path is not None:
+            self.validator = MethodValidator(
+                orig_graph=self.orig_graph,
+                mask=self.mask,
+                log_path=log_path,
+            )
+            self.validator.check_mask_covers_true_edges()
 
     # Método 1
     def _edge_mask_by_mean_std(self, k: float = 1.0) -> torch.Tensor:
@@ -120,6 +135,10 @@ class GraphReconstructor:
         edge_indices, _ = self._filter_edges(edge_mask_criteria)
         nodes = self.orig_graph.get_node_list()
         label = self.orig_graph.get_edge_list()[0]
+
+        if self.validator is not None:
+            self.validator.add_title_line(edge_mask_criteria)
+            self.validator.error_breakdown(edge_indices)
 
         result_graph = KnowledgeGraph()
         for node in nodes:  # keep every node, in the original order

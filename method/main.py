@@ -94,6 +94,7 @@ def _rebuild_graphs(
     graph_to_sim_matrix_map: Dict[str, List[str]],
     connection_criterias: List[str],
     output_folder: Optional[str] = None,
+    log_path: Optional[str] = None,
 ) -> Tuple[Dict[str, KnowledgeGraph], Dict[str, Dict[str, List[str]]]]:
     reconstructed_graphs: Dict[str, KnowledgeGraph] = {}
     graph_to_reconstructed_map: Dict[str, Dict[str, List[str]]] = {}
@@ -105,7 +106,7 @@ def _rebuild_graphs(
             graph_to_reconstructed_map[graph_name][sim_matrix_name] = []
             sim_matrix = similarity_matrixes[sim_matrix_name]
 
-            reconstructor = GraphReconstructor(graph, sim_matrix)
+            reconstructor = GraphReconstructor(graph, sim_matrix, log_path)
             for criteria in connection_criterias:
                 print(f"Reconstruindo grafo {graph_name} com a matriz {sim_matrix_name} e critério {criteria}...")
                 reconstructed_graph = reconstructor.build_graph(edge_mask_criteria=criteria)
@@ -133,6 +134,7 @@ def execute(
     models_kwargs: List[dict],
     connection_criterias: List[str],
     output_folder: Optional[str] = None,
+    log_path: Optional[str] = None,
 ):
     """Builds similarity matrices and reconstructs graphs from them.
 
@@ -166,6 +168,7 @@ def execute(
         graph_to_sim_matrix_map=graph_to_sim_matrix_map,
         connection_criterias=connection_criterias,
         output_folder=output_folder,
+        log_path=log_path,
     )
 
     return similarity_matrixes, graph_to_sim_matrix_map, reconstructed_graphs, graph_to_reconstructed_map

@@ -207,6 +207,7 @@ def main(argv: Optional[List[str]] = None):
             models_kwargs=models_kwargs,
             connection_criterias=args.criteria,
             output_folder=proc_folder,
+            log_path=f"{results_folder}{run_name}_log.txt",
         )
 
     results = None
