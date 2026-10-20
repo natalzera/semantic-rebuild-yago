@@ -73,7 +73,7 @@ from method.main import execute as run_method
 from metrics.main import execute as run_metrics
 
 STAGES = ("preprocess", "method", "metrics")
-CRITERIA = ("mean_std", "bernoulli", "volume", "max_f1")
+CRITERIA = ("mean_std", "bernoulli", "volume", "max_f1", "topk", "arborescence")
 
 DEFAULT_MODELS = ["Qwen/Qwen3-Embedding-0.6B"]
 
