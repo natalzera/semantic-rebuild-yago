@@ -1,4 +1,5 @@
 import torch
+import networkx as nx
 from utils import KnowledgeGraph
 from logger import MethodValidator
 
