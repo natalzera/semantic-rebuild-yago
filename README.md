@@ -21,10 +21,11 @@
 - [ ] Ajustes na leitura e pré-processamento
   - [ ] Etapa de download do schema e taxonomy direto da base oficial (talvez fique em outro projeto e eu pegue somente o .ttl final, ou deixo como step aqui e configuro por flag para ele executar ou não igual os outros steps)
   - [x] Add parâmetro de profundidade máxima nos dois algs de subsample pra evitar classes muito específicas (deixar como flag -k de execução)
+  - [ ] Considerar samples mais acima na hierarquia da taxonomia para fugir de nós outliers (pegar ramos mais altos e aumentar o valor de leaf-padding)
 - [ ] Ajustes no método
   - [x] Adicionar geração de arquivos de logging e checagem na pasta de resultados (_check_mask_covers_true_edges e error_breakdown de métricas por enquanto)
   - [ ] Adicionar sim matrix transforms (para normalizar valores e evidenciar candidatos de arestas). Provavelmente vai ser outro fator de comparação (junto com models/sim matrix e criteria)
-  - [ ] Adicionar _edge_mask_by_topk e _edge_mask_by_arborescence como novas criteria
+  - [x] Adicionar _edge_mask_by_topk e _edge_mask_by_arborescence como novas criteria
 - [ ] Organizar o output da execução
   - [x] Coletar infos básicas dos nós de input e reconstruídos (arestas, grau, etc) para mandar no output também
   - [ ] Criar scripts de plots com os dados retornados (acho que ficará em outro projeto ou um módulo inativo aqui)
