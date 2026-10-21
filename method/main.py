@@ -7,7 +7,7 @@ import torch
 from slugify import slugify
 from sentence_transformers import SentenceTransformer
 
-from .tools import NodeSimilarityMapper, GraphReconstructor
+from .tools import NodeSimilarityMapper, GraphReconstructor, transform_log_softmax
 from utils import KnowledgeGraph, get_graphs, get_json_data
 
 
@@ -48,6 +48,7 @@ def _calculate_similarity_matrixes(
     models_kwargs: List[dict],
     input_graphs: Dict[str, KnowledgeGraph],
     nodes_description: Dict[str, Dict[str, Optional[str]]],
+    transform_tau: float,
     output_folder: Optional[str] = None,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, List[str]]]:
     if len(models_name) != len(models_kwargs):
@@ -68,12 +69,13 @@ def _calculate_similarity_matrixes(
                 model_query_document_sim_method=non_default_kwargs["model_query_document_sim_method"],
                 sim_matrix_name_sufix=f"{slugify(model_name)}_{graph_name}"
             )
-            similarity_matrixes[sim_matrix_name] = sim_matrix
+            transformed_sim_matrix = transform_log_softmax(sim_matrix, tau=transform_tau)
+            similarity_matrixes[sim_matrix_name] = transformed_sim_matrix
             graph_to_sim_matrix_map[graph_name].append(sim_matrix_name)
 
             if output_folder is not None:
                 out_dir = _graph_dir(output_folder, graph_name)
-                torch.save(sim_matrix.cpu(), out_dir / f"{sim_matrix_name}.pt")
+                torch.save(transformed_sim_matrix.cpu(), out_dir / f"{sim_matrix_name}.pt")
 
         del model
         gc.collect()
@@ -132,6 +134,7 @@ def execute(
     nodes_description_dict_or_path: Dict[str, Dict[str, Optional[str]]] | str,
     models_name: List[str],
     models_kwargs: List[dict],
+    transform_tau: float,
     connection_criterias: List[str],
     output_folder: Optional[str] = None,
     log_path: Optional[str] = None,
@@ -143,6 +146,7 @@ def execute(
         nodes_description_dict_or_path: dict from preprocess.execute, or path to the JSON
         models_name: ["Qwen/Qwen3-Embedding-0.6B"]
         models_kwargs: [{"tokenizer_kwargs": {"padding_side": "left"}, "device": "cuda"}]
+        transform_tau: 0.05
         connection_criterias: ["mean_std", "bernoulli", "volume", "max_f1"]
         output_folder: PROC_DATA_FOLDER
     """
@@ -158,6 +162,7 @@ def execute(
         models_kwargs=models_kwargs,
         input_graphs=input_graphs,
         nodes_description=nodes_description,
+        transform_tau=transform_tau,
         output_folder=output_folder,
     )
 

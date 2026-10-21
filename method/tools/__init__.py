@@ -1,2 +1,3 @@
 from .reconstructor import GraphReconstructor
 from .similarity_matrix import NodeSimilarityMapper
+from .matrix_transform import transform_log_softmax
