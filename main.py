@@ -116,7 +116,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                    help="JSON list with one kwargs dict per model, e.g. "
                         "'[{\"device\": \"cuda\", \"tokenizer_kwargs\": {\"padding_side\": \"left\"}}]'. "
                         "Default: only the device (cuda if available)")
-    g.add_argument("--transform-tau", required=True,
+    g.add_argument("--transform-tau", type=float, required=True,
                    help="Temperature parameter for generated similarity matrix log-softmax transformation")
     g.add_argument("--criteria", nargs="+", choices=CRITERIA, default=list(CRITERIA),
                    help="edge selection criteria used to rebuild the graphs")
