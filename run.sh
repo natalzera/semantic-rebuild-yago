@@ -103,9 +103,9 @@ docker run --rm \
     --descriptions-file "./${PROC_DIR}/descriptions.json" \
     --results-folder "./${RESULTS_DIR}/" \
     --run-name "slurm_${SLURM_JOB_ID}" \
-    --root-nodes http://yago-knowledge.org/resource/Building http://schema.org/Language http://yago-knowledge.org/resource/Software http://yago-knowledge.org/resource/Meeting http://yago-knowledge.org/resource/AstronomicalObject \
-    --n-random-leaves 50 100 200 500 1000 \
-    --leaf-padding 3 \
+    --root-nodes http://yago-knowledge.org/resource/Disease http://yago-knowledge.org/resource/Chemical_compound http://yago-knowledge.org/resource/Machine \
+    --n-random-leaves 200 200 200 \
+    --leaf-padding 9 \
     --models Qwen/Qwen3-Embedding-8B intfloat/multilingual-e5-large-instruct sentence-transformers/paraphrase-multilingual-mpnet-base-v2 \
     --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": true}, {"device": "cuda", "model_query_document_sim_method": true}, {"device": "cuda", "model_query_document_sim_method": false}]' \
     --transform-tau 0.05 \
