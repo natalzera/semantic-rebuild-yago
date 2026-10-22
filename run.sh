@@ -4,7 +4,7 @@
 #SBATCH --output=slurm_out_%j.txt
 #SBATCH -n 8
 #SBATCH -N 1
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:3        # number of requested GPUs for run
 #SBATCH -p arandu
 # #SBATCH --time=24:00:00   # check the limits of the partition
 # #SBATCH --mem=32G
@@ -27,6 +27,7 @@ echo "Running on"
 hostname
 date
 nvidia-smi || true
+echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"
 
 # ---------------------------------------------------------------------------
 # Cleanup: always runs (success or failure).
@@ -107,7 +108,7 @@ docker run --rm \
     --n-random-leaves 200 200 200 \
     --leaf-padding 9 \
     --models Qwen/Qwen3-Embedding-8B intfloat/multilingual-e5-large-instruct sentence-transformers/paraphrase-multilingual-mpnet-base-v2 \
-    --models-kwargs '[{"device": "cuda", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": true}, {"device": "cuda", "model_query_document_sim_method": true}, {"device": "cuda", "model_query_document_sim_method": false}]' \
+    --models-kwargs '[{"device": "cuda:0", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": true}, {"device": "cuda:1", "model_query_document_sim_method": true}, {"device": "cuda:2", "model_query_document_sim_method": false}]' \
     --transform-tau 0.05 \
     --criteria mean_std bernoulli volume max_f1 topk arborescence
   

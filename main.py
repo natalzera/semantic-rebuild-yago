@@ -130,8 +130,10 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
 def _build_models_kwargs(args: argparse.Namespace) -> List[dict]:
     if args.models_kwargs is None:
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        return [{"device": device} for _ in args.models]
+        n_gpus = torch.cuda.device_count()
+        if n_gpus == 0:
+            return [{"device": "cpu"} for _ in args.models]
+        return [{"device": f"cuda:{i % n_gpus}"} for i in range(len(args.models))]
 
     kwargs = json.loads(args.models_kwargs)
     if not isinstance(kwargs, list) or not all(isinstance(k, dict) for k in kwargs):

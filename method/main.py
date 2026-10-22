@@ -6,6 +6,7 @@ from typing import List, Dict, Tuple, Optional
 import torch
 from slugify import slugify
 from sentence_transformers import SentenceTransformer
+from concurrent.futures import ThreadPoolExecutor
 
 from .tools import NodeSimilarityMapper, GraphReconstructor, transform_log_softmax
 from utils import KnowledgeGraph, get_graphs, get_json_data
@@ -43,6 +44,47 @@ def _get_sim_matrix(
     )
 
 
+def _embed_with_model(
+    model_name: str,
+    model_kwargs: dict,
+    input_graphs: Dict[str, KnowledgeGraph],
+    nodes_description: Dict[str, Dict[str, Optional[str]]],
+    transform_tau: float,
+    output_folder: Optional[str] = None,
+) -> Dict[str, Tuple[str, torch.Tensor]]:
+    """Returns {graph_name: (sim_matrix_name, matrix)} for one model."""
+    default_kwargs, non_default_kwargs = _separe_model_kwargs(model_kwargs)
+    device = default_kwargs.get("device", "cpu")
+    results = {}
+
+    # Make this thread's "current device" match the model's device
+    ctx = torch.cuda.device(device) if str(device).startswith("cuda") else nullcontext()
+    with ctx:
+        model = SentenceTransformer(model_name, **default_kwargs)
+
+        for graph_name, graph in input_graphs.items():
+            print(f"Calculando matriz de similaridade com {model_name} para {graph_name}...")
+            mapper = NodeSimilarityMapper(graph, model, nodes_info=nodes_description)
+            sim_matrix_name, sim_matrix = _get_sim_matrix(
+                mapper=mapper,
+                model_query_document_sim_method=non_default_kwargs["model_query_document_sim_method"],
+                sim_matrix_name_sufix=f"{slugify(model_name)}_{graph_name}",
+            )
+            transformed = transform_log_softmax(sim_matrix, tau=transform_tau)
+            results[graph_name] = (sim_matrix_name, transformed)
+
+            if output_folder is not None:
+                out_dir = _graph_dir(output_folder, graph_name)
+                torch.save(transformed.cpu(), out_dir / f"{sim_matrix_name}.pt")
+
+        del model
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    return results
+
+
 def _calculate_similarity_matrixes(
     models_name: List[str],
     models_kwargs: List[dict],
@@ -54,33 +96,23 @@ def _calculate_similarity_matrixes(
     if len(models_name) != len(models_kwargs):
         raise ValueError("models_name and models_kwargs must have the same length")
 
+    with ThreadPoolExecutor(max_workers=len(models_name)) as pool:
+        futures = [
+            pool.submit(
+                _embed_with_model, name, kw, input_graphs,
+                nodes_description, transform_tau, output_folder
+            )
+            for name, kw in zip(models_name, models_kwargs)
+        ]
+        per_model_results = [f.result() for f in futures]  # re-raises worker errors
+
+    # Merge in the original model order so the output is deterministic
     similarity_matrixes: Dict[str, torch.Tensor] = {}
     graph_to_sim_matrix_map: Dict[str, List[str]] = {g: [] for g in input_graphs}
-
-    for model_name, model_kwargs in zip(models_name, models_kwargs):
-        default_kwargs, non_default_kwargs = _separe_model_kwargs(model_kwargs)
-        model = SentenceTransformer(model_name, **default_kwargs)
-
-        for graph_name, graph in input_graphs.items():
-            print(f"Calculando matriz de similaridade com {model_name} para {graph_name}...")
-            mapper = NodeSimilarityMapper(graph, model, nodes_info=nodes_description)
-            sim_matrix_name, sim_matrix = _get_sim_matrix(
-                mapper=mapper,
-                model_query_document_sim_method=non_default_kwargs["model_query_document_sim_method"],
-                sim_matrix_name_sufix=f"{slugify(model_name)}_{graph_name}"
-            )
-            transformed_sim_matrix = transform_log_softmax(sim_matrix, tau=transform_tau)
-            similarity_matrixes[sim_matrix_name] = transformed_sim_matrix
+    for results in per_model_results:
+        for graph_name, (sim_matrix_name, matrix) in results.items():
+            similarity_matrixes[sim_matrix_name] = matrix
             graph_to_sim_matrix_map[graph_name].append(sim_matrix_name)
-
-            if output_folder is not None:
-                out_dir = _graph_dir(output_folder, graph_name)
-                torch.save(transformed_sim_matrix.cpu(), out_dir / f"{sim_matrix_name}.pt")
-
-        del model
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
 
     if output_folder is not None:
         Path(output_folder).mkdir(parents=True, exist_ok=True)
