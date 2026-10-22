@@ -4,12 +4,16 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 
 import torch
+import threading
 from slugify import slugify
 from sentence_transformers import SentenceTransformer
 from concurrent.futures import ThreadPoolExecutor
 
 from .tools import NodeSimilarityMapper, GraphReconstructor, transform_log_softmax
 from utils import KnowledgeGraph, get_graphs, get_json_data
+
+
+_LOAD_LOCK = threading.Lock()
 
 
 def _graph_dir(output_folder: str, graph_name: str) -> Path:
@@ -60,7 +64,8 @@ def _embed_with_model(
     # Make this thread's "current device" match the model's device
     ctx = torch.cuda.device(device) if str(device).startswith("cuda") else nullcontext()
     with ctx:
-        model = SentenceTransformer(model_name, **default_kwargs)
+        with _LOAD_LOCK:
+            model = SentenceTransformer(model_name, **default_kwargs)
 
         for graph_name, graph in input_graphs.items():
             print(f"Calculando matriz de similaridade com {model_name} para {graph_name}...")

@@ -108,7 +108,7 @@ docker run --rm \
     --n-random-leaves 200 200 200 \
     --leaf-padding 9 \
     --models Qwen/Qwen3-Embedding-8B intfloat/multilingual-e5-large-instruct sentence-transformers/paraphrase-multilingual-mpnet-base-v2 \
-    --models-kwargs '[{"device": "cuda:0", "tokenizer_kwargs": {"padding_side": "left"}, "model_query_document_sim_method": true}, {"device": "cuda:1", "model_query_document_sim_method": true}, {"device": "cuda:2", "model_query_document_sim_method": false}]' \
+    --models-kwargs '[{"device": "cuda:0", "tokenizer_kwargs": {"padding_side": "left"}, "model_kwargs": {"torch_dtype": "bfloat16"}, "model_query_document_sim_method": true}, {"device": "cuda:1", "model_query_document_sim_method": true}, {"device": "cuda:2", "model_query_document_sim_method": false}]' \
     --transform-tau 0.05 \
     --criteria mean_std bernoulli volume max_f1 topk arborescence
   
