@@ -14,8 +14,9 @@
   - [x] Escolher modelos e args para a execução dos métodos
   - [x] Escolher ramos para base do método (uns 10 no total, 5 de cada método de subamostragem)
   - [x] Verificar se os dados intermediários estão corretos (labels, descriptions, etc)
-  - [ ] Estudar forma de se utilizar 2 GPUs na execução do arandu, para otimizar o processo
+  - [x] Estudar forma de se utilizar 2 GPUs na execução do arandu, para otimizar o processo
 - [ ] Ver se consigo aplicar o JEV como modelo no projeto
+- [ ] Estudar utilizar o OpenCyc como base para ontologia também, além de somente usar o YAGO
 
 ## Ciclo de testes e refinamento do projeto
 - [ ] Ajustes na leitura e pré-processamento
@@ -26,6 +27,15 @@
   - [x] Adicionar geração de arquivos de logging e checagem na pasta de resultados (_check_mask_covers_true_edges e error_breakdown de métricas por enquanto)
   - [x] Adicionar sim matrix transforms (para normalizar valores e evidenciar candidatos de arestas).
   - [x] Adicionar _edge_mask_by_topk e _edge_mask_by_arborescence como novas criteria
-- [ ] Organizar o output da execução
+  - [x] Melhorar a construção dos prompts para gerar as embeddings
+- [x] Organizar o output da execução
   - [x] Coletar infos básicas dos nós de input e reconstruídos (arestas, grau, etc) para mandar no output também
-  - [ ] Criar scripts de plots com os dados retornados (acho que ficará em outro projeto ou um módulo inativo aqui)
+  - [x] Criar scripts de plots com os dados retornados (acho que ficará em outro projeto ou um módulo inativo aqui)
+- [ ] Bater o martelo com as escolhas na metodologia
+  - [ ] Modelos selecionados
+  - [ ] Critérios de reconstrução selecionados
+  - [ ] Métricas de avaliação selecionadas
+- [ ] Construir baselines para comparar os resultaos
+  - [ ] Reconstrução aleatória (mantendo ou não o n° de arestas)
+  - [ ] Embeddings de grafos clássicos, como TransE e Poincaré
+  - [ ] Organizar seus dados de propriedades e resultados de métricas no json de resultados (provavelmente vou adicionar um field "BASELINE" para cada grafo base, no mesmo nível de hierarquia dos fields das matrizes de similaridade)
