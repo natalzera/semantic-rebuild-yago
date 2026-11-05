@@ -54,26 +54,19 @@ class KnowledgeGraphMetrics:
         self.reconstructed_graph_uni = self.reconstructed_graph.get_nx_graph().to_undirected()
 
 
-    def _relative_frobenius_error(self, target_matrix: np.ndarray) -> float:
+    def relative_frobenius_error_adj(self) -> float:
         """
         Mede a discrepância global ponto a ponto entre a matriz de adjacência real e a reconstruída.
         Retorno:
         - 0: sem erro
         - >0 (até infinito): valor do erro da discrepância
         """
-        norm_diff = np.linalg.norm(self.base_graph_adj - target_matrix, ord='fro')
+        norm_diff = np.linalg.norm(self.base_graph_adj - self.reconstructed_graph_adj, ord='fro')
         norm_base = np.linalg.norm(self.base_graph_adj, ord='fro')
 
         if norm_base == 0:
             return 0.0 if norm_diff == 0 else float('inf')
         return float(norm_diff / norm_base)
-
-
-    def relative_frobenius_error_adj(self) -> float:
-        """
-        Erro de frobenius relativo entre a matriz de adjacência real e a reconstruída.
-        """
-        return self._relative_frobenius_error(self.reconstructed_graph_adj)
 
 
     def edge_classification_metrics(self) -> Dict[str, float]:
@@ -161,6 +154,23 @@ class KnowledgeGraphMetrics:
             return 0.0 if c_rec == 0 else float('inf')
         return float((c_rec - c_base) / c_base)
 
+    def parent_prediction_accuracy(self) -> float:
+        """
+        Mede a proporção de nós cujos conjuntos de pais diretos foram exatamente reconstruídos.
+        Retorno:
+        - 1.0: todos os pais foram identificados corretamente
+        - 0.0: nenhum pai foi identificado corretamente
+        """
+        base_adj = self.base_graph_adj
+        reconstructed_adj = self.reconstructed_graph_adj
+
+        if base_adj.shape[0] == 0:
+            return 0.0
+
+        matches = np.all(base_adj == reconstructed_adj, axis=0)
+
+        return float(np.mean(matches))
+
 
     def _get_sorted_reduced_eigenvalues(self, reverse: bool = False, k: int = None) -> Tuple[np.ndarray, np.ndarray]:
         spec_base = nx.adjacency_spectrum(self.base_graph_uni).real
@@ -215,13 +225,6 @@ class KnowledgeGraphMetrics:
 
 
     #### Métricas que comparam o grafo base com a matriz de similaridade gerada ####
-
-
-    def relative_frobenius_error_sim(self) -> float:
-        """
-        Erro de frobenius relativo entre a matriz de adjancência real e a matriz de similaridade gerada.
-        """
-        return self._relative_frobenius_error(self.similarity_matrix)
 
 
     def _get_plain_adj_and_sim_matrices(self, clipped: bool = False):
@@ -314,7 +317,8 @@ class KnowledgeGraphMetrics:
             "relative_frobenius_error_adj": self.relative_frobenius_error_adj(),
             "relative_triangle_error": self.relative_triangle_error(),
             "relative_average_path_length_error": self.relative_average_path_length_error(),
-            "relative_average_clustering_error": self.relative_average_clustering_error()
+            "relative_average_clustering_error": self.relative_average_clustering_error(),
+            "parent_prediction_accuracy": self.parent_prediction_accuracy(),
         }
 
         # Métricas baseadas na matriz de adjacência reconstruída
@@ -329,7 +333,6 @@ class KnowledgeGraphMetrics:
         metrics["normalized_laplacian_spectral_distance"] = self.normalized_laplacian_spectral_distance(k=k)
 
         # Métricas baseadas na matriz de similaridade
-        metrics["relative_frobenius_error_sim"] = self.relative_frobenius_error_sim()
         metrics["average_precision_sim"] = self.average_precision_sim()
         metrics["auc_roc_sim"] = self.auc_roc_sim()
         metrics["binary_cross_entropy_sim"] = self.binary_cross_entropy_sim()

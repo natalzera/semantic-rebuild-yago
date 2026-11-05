@@ -34,7 +34,7 @@
 - [ ] Bater o martelo com as escolhas na metodologia
   - [x] Modelos selecionados
   - [ ] Critérios de reconstrução selecionados
-  - [ ] Métricas de avaliação selecionadas
+  - [x] Métricas de avaliação selecionadas
 - [ ] Construir baselines para comparar os resultaos
   - [ ] Reconstrução aleatória (mantendo ou não o n° de arestas)
   - [ ] Embeddings de grafos clássicos, como TransE e Poincaré
