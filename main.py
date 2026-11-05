@@ -73,9 +73,6 @@ from method.main import execute as run_method
 from metrics.main import execute as run_metrics
 
 STAGES = ("preprocess", "method", "metrics")
-CRITERIA = ("mean_std", "bernoulli", "volume", "max_f1", "topk", "arborescence")
-
-DEFAULT_MODELS = ["Qwen/Qwen3-Embedding-0.6B"]
 
 
 def _as_dir(path: str) -> str:
@@ -110,7 +107,7 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                    help="user agent used to fetch the node descriptions")
 
     g = p.add_argument_group("method")
-    g.add_argument("--models", nargs="+", default=DEFAULT_MODELS,
+    g.add_argument("--models", nargs="+", default=None,
                    help="SentenceTransformer model names")
     g.add_argument("--models-kwargs", default=None,
                    help="JSON list with one kwargs dict per model, e.g. "
@@ -118,8 +115,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
                         "Default: only the device (cuda if available)")
     g.add_argument("--transform-tau", type=float, required=True,
                    help="Temperature parameter for generated similarity matrix log-softmax transformation")
-    g.add_argument("--criteria", nargs="+", choices=CRITERIA, default=list(CRITERIA),
-                   help="edge selection criteria used to rebuild the graphs")
+    g.add_argument("--criteria", type=json.loads, default=None,
+                   help="JSON dictionary defining edge selection criteria and configurations")
 
     g = p.add_argument_group("execution")
     g.add_argument("--stages", nargs="+", choices=STAGES, default=list(STAGES),

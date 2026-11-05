@@ -214,7 +214,7 @@ class GraphReconstructor:
         out = out & self.mask
         return self._add_extra_parents(out, sim_matrix, extra_ratio) if extra_ratio > 0 else out
 
-    def _filter_edges(self, edge_mask_criteria: str = None):
+    def _filter_edges(self, edge_mask_criteria: str, **kwargs):
         """
         Dada uma matriz de similaridade, retorna as arestas (pares de índices) que passam no critério
         escolhido por "edge_mask_criteria".
@@ -223,29 +223,26 @@ class GraphReconstructor:
             edge_indices: tensor (E, 2) com pares de índices (row, col), onde row < col
             edge_values: tensor (E,) com os valores de similaridade correspondentes
         """
-        edge_mask = None
-        if edge_mask_criteria == "mean_std":
-            edge_mask = self._edge_mask_by_mean_std()
-        elif edge_mask_criteria == "bernoulli":
-            edge_mask = self._edge_mask_by_bernoulli()
-        elif edge_mask_criteria == "volume":
-            edge_mask = self._edge_mask_by_volume()
-        elif edge_mask_criteria == "max_f1":
-            edge_mask = self._edge_mask_by_max_f1()
-        elif edge_mask_criteria == "topk":
-            edge_mask = self._edge_mask_by_topk()
-        elif edge_mask_criteria == "arborescence":
-            edge_mask = self._edge_mask_by_arborescence()
-        else:
+        methods = {
+            "mean_std": self._edge_mask_by_mean_std,
+            "bernoulli": self._edge_mask_by_bernoulli,
+            "volume": self._edge_mask_by_volume,
+            "max_f1": self._edge_mask_by_max_f1,
+            "topk": self._edge_mask_by_topk,
+            "arborescence": self._edge_mask_by_arborescence,
+        }
+
+        if edge_mask_criteria not in methods:
             raise ValueError(f"edge_mask_criteria Inválido: {edge_mask_criteria}")
 
+        edge_mask = methods[edge_mask_criteria](**kwargs)
         edge_indices = edge_mask.nonzero(as_tuple=False)
         edge_values = self.similarity_matrix[edge_mask]
 
         return edge_indices, edge_values
 
-    def build_graph(self, edge_mask_criteria: str) -> KnowledgeGraph:
-        edge_indices, _ = self._filter_edges(edge_mask_criteria)
+    def build_graph(self, edge_mask_criteria: str, **kwargs) -> KnowledgeGraph:
+        edge_indices, _ = self._filter_edges(edge_mask_criteria, **kwargs)
         nodes = self.orig_graph.get_node_list()
         label = self.orig_graph.get_edge_list()[0]
 

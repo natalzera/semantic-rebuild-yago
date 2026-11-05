@@ -1,7 +1,7 @@
 import gc
 import json
 from pathlib import Path
-from typing import List, Dict, Tuple, Optional
+from typing import Any, List, Dict, Tuple, Optional
 
 import torch
 import threading
@@ -131,7 +131,7 @@ def _rebuild_graphs(
     input_graphs: Dict[str, KnowledgeGraph],
     similarity_matrixes: Dict[str, torch.Tensor],
     graph_to_sim_matrix_map: Dict[str, List[str]],
-    connection_criterias: List[str],
+    connection_criterias: Dict[str, List[Dict[str, Any]]],
     output_folder: Optional[str] = None,
     log_path: Optional[str] = None,
 ) -> Tuple[Dict[str, KnowledgeGraph], Dict[str, Dict[str, List[str]]]]:
@@ -146,17 +146,25 @@ def _rebuild_graphs(
             sim_matrix = similarity_matrixes[sim_matrix_name]
 
             reconstructor = GraphReconstructor(graph, sim_matrix, log_path)
-            for criteria in connection_criterias:
-                print(f"Reconstruindo grafo {graph_name} com a matriz {sim_matrix_name} e critério {criteria}...")
-                reconstructed_graph = reconstructor.build_graph(edge_mask_criteria=criteria)
-                rec_name = f"{sim_matrix_name.replace('sim_matrix_', 'rec_graph_', 1)}_{criteria}"
+            for criteria, configurations in connection_criterias.items():
+                for config_idx, params in enumerate(configurations, start=1):
+                    print(
+                        f"Reconstruindo grafo {graph_name} com a matriz "
+                        f"{sim_matrix_name}, critério {criteria} "
+                        f"(configuração {config_idx}/{len(configurations)})..."
+                    )
+                    reconstructed_graph = reconstructor.build_graph(edge_mask_criteria=criteria, **params)
+                    rec_name = (
+                        f"{sim_matrix_name.replace('sim_matrix_', 'rec_graph_', 1)}"
+                        f"_{criteria}_config_{config_idx}"
+                    )
 
-                reconstructed_graphs[rec_name] = reconstructed_graph
-                graph_to_reconstructed_map[graph_name][sim_matrix_name].append(rec_name)
+                    reconstructed_graphs[rec_name] = reconstructed_graph
+                    graph_to_reconstructed_map[graph_name][sim_matrix_name].append(rec_name)
 
-                if output_folder is not None:
-                    out_dir = _graph_dir(output_folder, graph_name)
-                    reconstructed_graph.save_graph(str(out_dir / rec_name))
+                    if output_folder is not None:
+                        out_dir = _graph_dir(output_folder, graph_name)
+                        reconstructed_graph.save_graph(str(out_dir / rec_name))
 
     if output_folder is not None:
         Path(output_folder).mkdir(parents=True, exist_ok=True)
@@ -172,7 +180,7 @@ def execute(
     models_name: List[str],
     models_kwargs: List[dict],
     transform_tau: float,
-    connection_criterias: List[str],
+    connection_criterias: Dict[str, List[Dict[str, Any]]],
     output_folder: Optional[str] = None,
     log_path: Optional[str] = None,
 ):
@@ -184,8 +192,16 @@ def execute(
         models_name: ["Qwen/Qwen3-Embedding-0.6B"]
         models_kwargs: [{"tokenizer_kwargs": {"padding_side": "left"}, "device": "cuda"}]
         transform_tau: 0.05
-        connection_criterias: ["mean_std", "bernoulli", "volume", "max_f1"]
+        connection_criterias: {
+            "mean_std": [{}],
+            "volume": [{}],
+            "topk": [
+                {"k": 1, "extra_ratio": 0.0},
+                {"k": 1, "extra_ratio": 0.2},
+            ],
+        }
         output_folder: PROC_DATA_FOLDER
+        log_path: path to log file
     """
     print("Carregando grafos de origem...")
     input_graphs = get_graphs(input_graphs_or_folder)
