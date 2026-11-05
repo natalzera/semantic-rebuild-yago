@@ -2,7 +2,7 @@
 
 import torch
 from typing import Dict, Optional
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, SimilarityFunction
 from utils import KnowledgeGraph, URIMapper
 
 class NodeSimilarityMapper:
@@ -22,6 +22,7 @@ class NodeSimilarityMapper:
 
     def __init__(self, graph: KnowledgeGraph, model: SentenceTransformer, nodes_info: Dict[str, Dict[str, Optional[str]]]):
         self.model = model
+        self.model.similarity_fn_name = SimilarityFunction.COSINE # asseguro que a similaridade calculada sobre as embeddings será a do cosseno
         self.nodes_info = nodes_info
         self.nodes_label = [self._get_node_label(node_uri) for node_uri in graph.get_node_list()]
         self.nodes_description = [self._get_node_description(node_uri) for node_uri in graph.get_node_list()]

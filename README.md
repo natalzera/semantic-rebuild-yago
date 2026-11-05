@@ -32,7 +32,7 @@
   - [x] Coletar infos básicas dos nós de input e reconstruídos (arestas, grau, etc) para mandar no output também
   - [x] Criar scripts de plots com os dados retornados (acho que ficará em outro projeto ou um módulo inativo aqui)
 - [ ] Bater o martelo com as escolhas na metodologia
-  - [ ] Modelos selecionados
+  - [x] Modelos selecionados
   - [ ] Critérios de reconstrução selecionados
   - [ ] Métricas de avaliação selecionadas
 - [ ] Construir baselines para comparar os resultaos
