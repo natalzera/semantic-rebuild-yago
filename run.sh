@@ -114,11 +114,11 @@ docker run --rm \
       {"device": "cuda:2", "model_query_document_sim_method": false}
     ]' \
     --transform-tau 0.05 \
-    --criteria  '{
+    --criteria '{
       "mean_std": [
         { "k": 1 },
         { "k": 2 },
-        { "k": 3 },
+        { "k": 3 }
       ],
       "bernoulli": [{}],
       "volume": [{}],
@@ -126,11 +126,11 @@ docker run --rm \
       "topk": [
         { "k": 1, "extra_ratio": 0.0 },
         { "k": 1, "extra_ratio": 0.2 },
-        { "k": 2, "extra_ratio": 0.0 },
+        { "k": 2, "extra_ratio": 0.0 }
       ],
       "arborescence": [
         { "k_cand": 10, "root_quantile": 0.05, "extra_ratio": 0.2 },
-        { "k_cand": 20, "root_quantile": 0.05, "extra_ratio": 0.2 },
-      ],
+        { "k_cand": 20, "root_quantile": 0.05, "extra_ratio": 0.2 }
+      ]
     }'
   
