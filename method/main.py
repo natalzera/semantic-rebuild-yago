@@ -150,7 +150,7 @@ def _rebuild_graphs(
                 for config_idx, params in enumerate(configurations, start=1):
                     print(
                         f"Reconstruindo grafo {graph_name} com a matriz "
-                        f"{sim_matrix_name}, critério {criteria} "
+                        f"{sim_matrix_name}, critério {criteria}, {params} "
                         f"(configuração {config_idx}/{len(configurations)})..."
                     )
                     reconstructed_graph = reconstructor.build_graph(edge_mask_criteria=criteria, **params)
