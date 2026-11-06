@@ -6,6 +6,17 @@ from typing import List, Dict
 from utils import KnowledgeGraph
 
 
+def get_graph_dir(
+    output_folder: str,
+    graph_name: str,
+    run_name: Optional[str] = None,
+) -> Path:
+    proc_graph_name = f"{run_name}_{graph_name}" if run_name is not None else graph_name
+    d = Path(output_folder) / proc_graph_name
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def _find_graph_names(root: str, graph_folder: str, prefix: str) -> List[str]:
     folder_path = os.path.join(root, graph_folder)
 

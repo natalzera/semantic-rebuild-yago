@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import List, Dict, Tuple, Optional
 
 from .tools import extract_namespaces, DescriptionGetter, KGBuilder
-from utils import KnowledgeGraph
+from utils import KnowledgeGraph, get_graph_dir
 
 
 def _process_namespaces(
@@ -36,6 +36,7 @@ class SamplesGenerator:
         n_random_leaves: List[int],
         leaf_padding: int = 0,
         output_folder: Optional[str] = None,
+        run_name: Optional[str] = None,
     ):
         self.builder = KGBuilder(input_ttl_file)
         self.builder.clean_kg()
@@ -43,7 +44,8 @@ class SamplesGenerator:
         self.root_nodes = root_nodes
         self.n_random_leaves = n_random_leaves
         self.leaf_padding = leaf_padding
-        self.output_folder = Path(output_folder) if output_folder else None
+        self.output_folder = output_folder
+        self.run_name = run_name
         self.generated_graphs: Dict[str, KnowledgeGraph] = {}
 
     def _unique_name(self, base: str) -> str:
@@ -57,8 +59,7 @@ class SamplesGenerator:
     def _register(self, graph_name: str, graph: KnowledgeGraph):
         self.generated_graphs[graph_name] = graph
         if self.output_folder is not None:
-            out_dir = self.output_folder / graph_name
-            out_dir.mkdir(parents=True, exist_ok=True)
+            out_dir = get_graph_dir(self.output_folder, graph_name, self.run_name)
             graph.save_graph(str(out_dir / graph_name))
         self.builder.clean_kg()
 
@@ -89,6 +90,7 @@ def execute(
     leaf_padding: int,
     descriptions_path: str,
     output_folder: Optional[str] = None,
+    run_name: Optional[str] = None,
     user_agent: str = "my-project/1.0 (me@example.com)",
 ):
     """Runs the preprocessing pipeline.
@@ -114,6 +116,7 @@ def execute(
         n_random_leaves=n_random_leaves_to_expand,
         leaf_padding=leaf_padding,
         output_folder=output_folder,
+        run_name=run_name,
     )
     graphs = generator.generate_graphs()
 

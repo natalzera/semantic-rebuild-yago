@@ -10,21 +10,10 @@ from sentence_transformers import SentenceTransformer
 from concurrent.futures import ThreadPoolExecutor
 
 from .tools import NodeSimilarityMapper, GraphReconstructor, transform_log_softmax
-from utils import KnowledgeGraph, get_graphs, get_json_data
+from utils import KnowledgeGraph, get_graph_dir, get_graphs, get_json_data
 
 
 _LOAD_LOCK = threading.Lock()
-
-
-def _graph_dir(
-    output_folder: str,
-    graph_name: str,
-    run_name: Optional[str] = None,
-) -> Path:
-    proc_graph_name = f"{run_name}_{graph_name}" if run_name is not None else graph_name
-    d = Path(output_folder) / proc_graph_name
-    d.mkdir(parents=True, exist_ok=True)
-    return d
 
 
 def _separe_model_kwargs(models_kwargs: dict):
@@ -85,7 +74,7 @@ def _embed_with_model(
             results[graph_name] = (sim_matrix_name, transformed)
 
             if output_folder is not None:
-                out_dir = _graph_dir(output_folder, graph_name, run_name)
+                out_dir = get_graph_dir(output_folder, graph_name, run_name)
                 torch.save(transformed.cpu(), out_dir / f"{sim_matrix_name}.pt")
 
         del model
@@ -171,7 +160,7 @@ def _rebuild_graphs(
                     graph_to_reconstructed_map[graph_name][sim_matrix_name].append(rec_name)
 
                     if output_folder is not None:
-                        out_dir = _graph_dir(output_folder, graph_name, run_name)
+                        out_dir = get_graph_dir(output_folder, graph_name, run_name)
                         reconstructed_graph.save_graph(str(out_dir / rec_name))
 
     if output_folder is not None:

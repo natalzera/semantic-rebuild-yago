@@ -196,6 +196,7 @@ def main(argv: Optional[List[str]] = None):
             leaf_padding=args.leaf_padding,
             descriptions_path=args.descriptions_file,
             output_folder=proc_folder,
+            run_name=run_name,
             user_agent=args.user_agent,
         )
 
