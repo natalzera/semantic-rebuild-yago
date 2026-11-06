@@ -16,8 +16,13 @@ from utils import KnowledgeGraph, get_graphs, get_json_data
 _LOAD_LOCK = threading.Lock()
 
 
-def _graph_dir(output_folder: str, graph_name: str) -> Path:
-    d = Path(output_folder) / graph_name
+def _graph_dir(
+    output_folder: str,
+    graph_name: str,
+    run_name: Optional[str] = None,
+) -> Path:
+    proc_graph_name = f"{run_name}_{graph_name}" if run_name is not None else graph_name
+    d = Path(output_folder) / proc_graph_name
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -55,6 +60,7 @@ def _embed_with_model(
     nodes_description: Dict[str, Dict[str, Optional[str]]],
     transform_tau: float,
     output_folder: Optional[str] = None,
+    run_name: Optional[str] = None,
 ) -> Dict[str, Tuple[str, torch.Tensor]]:
     """Returns {graph_name: (sim_matrix_name, matrix)} for one model."""
     default_kwargs, non_default_kwargs = _separe_model_kwargs(model_kwargs)
@@ -79,7 +85,7 @@ def _embed_with_model(
             results[graph_name] = (sim_matrix_name, transformed)
 
             if output_folder is not None:
-                out_dir = _graph_dir(output_folder, graph_name)
+                out_dir = _graph_dir(output_folder, graph_name, run_name)
                 torch.save(transformed.cpu(), out_dir / f"{sim_matrix_name}.pt")
 
         del model
@@ -97,6 +103,7 @@ def _calculate_similarity_matrixes(
     nodes_description: Dict[str, Dict[str, Optional[str]]],
     transform_tau: float,
     output_folder: Optional[str] = None,
+    run_name: Optional[str] = None,
 ) -> Tuple[Dict[str, torch.Tensor], Dict[str, List[str]]]:
     if len(models_name) != len(models_kwargs):
         raise ValueError("models_name and models_kwargs must have the same length")
@@ -105,7 +112,7 @@ def _calculate_similarity_matrixes(
         futures = [
             pool.submit(
                 _embed_with_model, name, kw, input_graphs,
-                nodes_description, transform_tau, output_folder
+                nodes_description, transform_tau, output_folder, run_name
             )
             for name, kw in zip(models_name, models_kwargs)
         ]
@@ -133,6 +140,7 @@ def _rebuild_graphs(
     graph_to_sim_matrix_map: Dict[str, List[str]],
     connection_criterias: Dict[str, List[Dict[str, Any]]],
     output_folder: Optional[str] = None,
+    run_name: Optional[str] = None,
     log_path: Optional[str] = None,
 ) -> Tuple[Dict[str, KnowledgeGraph], Dict[str, Dict[str, List[str]]]]:
     reconstructed_graphs: Dict[str, KnowledgeGraph] = {}
@@ -163,7 +171,7 @@ def _rebuild_graphs(
                     graph_to_reconstructed_map[graph_name][sim_matrix_name].append(rec_name)
 
                     if output_folder is not None:
-                        out_dir = _graph_dir(output_folder, graph_name)
+                        out_dir = _graph_dir(output_folder, graph_name, run_name)
                         reconstructed_graph.save_graph(str(out_dir / rec_name))
 
     if output_folder is not None:
@@ -182,6 +190,7 @@ def execute(
     transform_tau: float,
     connection_criterias: Dict[str, List[Dict[str, Any]]],
     output_folder: Optional[str] = None,
+    run_name: Optional[str] = None,
     log_path: Optional[str] = None,
 ):
     """Builds similarity matrices and reconstructs graphs from them.
@@ -217,6 +226,7 @@ def execute(
         nodes_description=nodes_description,
         transform_tau=transform_tau,
         output_folder=output_folder,
+        run_name=run_name,
     )
 
     print("Reconstruindo grafos...")
@@ -226,6 +236,7 @@ def execute(
         graph_to_sim_matrix_map=graph_to_sim_matrix_map,
         connection_criterias=connection_criterias,
         output_folder=output_folder,
+        run_name=run_name,
         log_path=log_path,
     )
 

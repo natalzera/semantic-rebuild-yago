@@ -209,6 +209,7 @@ def main(argv: Optional[List[str]] = None):
             transform_tau=args.transform_tau,
             connection_criterias=args.criteria,
             output_folder=proc_folder,
+            run_name=run_name,
             log_path=f"{results_folder}{run_name}_log.txt",
         )
 
