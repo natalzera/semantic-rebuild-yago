@@ -5,6 +5,7 @@ from typing import List, Dict
 import torch
 
 from .tools import KnowledgeGraphMetrics, KnowledgeGraphsProperties
+from .baselines import RandomGraphBaseline
 from utils import KnowledgeGraph, get_graphs, get_json_data, get_tensors
 
 
@@ -23,6 +24,18 @@ def _require(container: dict, key: str, kind: str):
             f"{kind} '{key}' not found. Available (first 5): {list(container)[:5]}"
         )
     return container[key]
+
+
+def generate_baseline_metrics_dict(reference_graph: KnowledgeGraph):
+    results_dict = {}
+
+    baseline = RandomGraphBaseline(reference_adj_matrix=reference_graph.get_adjacency_matrix())
+    for model in baseline.MODELS:
+        baseline_name = f"{model}_random_graph"
+        results_dict[baseline_name] = {}
+        results_dict[baseline_name]["metrics"] = baseline.get_all_metrics(model=model)
+
+    return results_dict
 
 
 def execute(
@@ -62,6 +75,9 @@ def execute(
         print(f"Calculando propriedades de {graph_name}")
         properties = KnowledgeGraphsProperties(knowledge_graph=base_graph)
         metrics_results[graph_name]["properties"] = properties.get_all_properties()
+
+        print(f"Calculando baselines de {graph_name}")
+        metrics_results[graph_name]["baselines"] = generate_baseline_metrics_dict(reference_graph=base_graph)
 
         for sim_matrix_name, rec_graph_list in graph_dict.items():
             sim_matrix = _require(sim_matrixes, sim_matrix_name, "Similarity matrix")
