@@ -1,7 +1,7 @@
 import os
 import json
 import torch
-from typing import List, Dict
+from typing import List, Dict, Optional
 
 from utils import KnowledgeGraph
 
